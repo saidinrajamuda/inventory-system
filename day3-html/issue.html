@@ -132,5 +132,28 @@
     <script src="config.js"></script>
     <script src="auth.js"></script>
     <script src="issue.js"></script>
+
+    <script>
+        // Script para sa More Menu toggle
+        function toggleMoreMenu(event) {
+            if (event) event.preventDefault();
+            const menu = document.getElementById("moreMenu");
+            if (menu.style.display === "flex") {
+                menu.style.display = "none";
+            } else {
+                menu.style.display = "flex";
+            }
+        }
+
+        document.addEventListener("click", function(event) {
+            const menu = document.getElementById("moreMenu");
+            const moreBtn = document.querySelector('.mobile-nav-item[onclick*="toggleMoreMenu"]');
+            if (menu && menu.style.display === "flex") {
+                if (!menu.contains(event.target) && (!moreBtn || !moreBtn.contains(event.target))) {
+                    menu.style.display = "none";
+                }
+            }
+        });
+    </script>
 </body>
 </html>
