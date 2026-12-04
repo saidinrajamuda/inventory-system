@@ -10,44 +10,21 @@
     <link rel="stylesheet" href="style.css">
     <style>
         /* --- MODAL STYLES --- */
-        .modal-overlay {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center;
-            backdrop-filter: blur(3px);
-        }
-        .modal-content {
-            background: white; padding: 30px; border-radius: 10px; width: 100%; max-width: 500px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3); position: relative;
-            animation: slideDown 0.3s ease-out;
-        }
-        @keyframes slideDown {
-            from { transform: translateY(-20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+        .modal-content { background: white; padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); position: relative; animation: slideDown 0.3s ease-out; }
+        @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         .modal-content h2 { margin-bottom: 20px; color: #1e3a5f; font-size: 20px; }
-        .close-btn {
-            position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer;
-            color: #999; background: none; border: none; padding: 0; transition: color 0.2s;
-        }
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #999; background: none; border: none; padding: 0; transition: color 0.2s; }
         .close-btn:hover { color: #e74c3c; background: none; }
-        
-        /* --- FORM STYLES --- */
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; color: #444; }
-        .form-group input, .form-group select { 
-            width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; font-size: 14px; 
-        }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; font-size: 14px; }
         .form-group input:focus, .form-group select:focus { outline: none; border-color: #1e3a5f; box-shadow: 0 0 0 3px rgba(30,58,95,0.1); }
-        
-        /* --- TABLE BADGES --- */
-        .role-badge {
-            padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block;
-        }
+        .role-badge { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
     </style>
 </head>
 <body>
     <div class="app-layout">
-        <!-- SIDEBAR -->
         <aside class="sidebar">
             <div class="sidebar-header">
                 <img src="sidebar-logo.png" alt="Compact II Letterhead" class="sidebar-logo" onerror="this.style.display='none'">
@@ -68,7 +45,6 @@
             </nav>
         </aside>
 
-        <!-- MAIN CONTENT -->
         <main class="main-content">
             <header class="topbar">
                 <h1>User Management</h1>
@@ -83,9 +59,7 @@
                         <h2 style="margin: 0;">👥 All Users</h2>
                         <p style="color: #666; font-size: 13px; margin-top: 5px;">Manage accounts and system permissions.</p>
                     </div>
-                    <button onclick="openAddUserModal()" class="btn-start" style="padding: 10px 20px; font-size: 14px; margin: 0;">
-                        ➕ Add New User
-                    </button>
+                    <button onclick="openAddUserModal()" class="btn-start" style="padding: 10px 20px; font-size: 14px; margin: 0;">➕ Add New User</button>
                 </div>
                 
                 <div style="overflow-x: auto;">
@@ -114,26 +88,12 @@
         <div class="modal-content">
             <button class="close-btn" onclick="closeAddUserModal()">&times;</button>
             <h2>➕ Add New User</h2>
-            
             <div id="modalError" style="display:none; background:#ffebee; color:#c62828; padding:10px; border-radius:5px; margin-bottom:15px; font-size:13px;"></div>
-
             <form id="addUserForm">
-                <div class="form-group">
-                    <label>Full Name</label>
-                    <input type="text" id="newFullName" required placeholder="e.g. Juan Dela Cruz">
-                </div>
-                <div class="form-group">
-                    <label>Email Address</label>
-                    <input type="email" id="newEmail" required placeholder="e.g. juan@compact2.com">
-                </div>
-                <div class="form-group">
-                    <label>Username</label>
-                    <input type="text" id="newUsername" required placeholder="Choose a username">
-                </div>
-                <div class="form-group">
-                    <label>Password</label>
-                    <input type="password" id="newPassword" minlength="6" required placeholder="At least 6 characters">
-                </div>
+                <div class="form-group"><label>Full Name</label><input type="text" id="newFullName" required placeholder="e.g. Juan Dela Cruz"></div>
+                <div class="form-group"><label>Email Address</label><input type="email" id="newEmail" required placeholder="e.g. juan@compact2.com"></div>
+                <div class="form-group"><label>Username</label><input type="text" id="newUsername" required placeholder="Choose a username"></div>
+                <div class="form-group"><label>Password</label><input type="password" id="newPassword" minlength="6" required placeholder="At least 6 characters"></div>
                 <div class="form-group">
                     <label>System Role</label>
                     <select id="newRole" required>
@@ -155,15 +115,10 @@
         <div class="modal-content">
             <button class="close-btn" onclick="closeEditRoleModal()">&times;</button>
             <h2>✏️ Edit User Role</h2>
-            
             <div id="roleError" style="display:none; background:#ffebee; color:#c62828; padding:10px; border-radius:5px; margin-bottom:15px; font-size:13px;"></div>
-
             <form id="editRoleForm">
                 <input type="hidden" id="editUserId">
-                <div class="form-group">
-                    <label>Username</label>
-                    <input type="text" id="editUsername" readonly style="background: #e9ecef; cursor: not-allowed;">
-                </div>
+                <div class="form-group"><label>Username</label><input type="text" id="editUsername" readonly style="background: #e9ecef; cursor: not-allowed;"></div>
                 <div class="form-group">
                     <label>Select New Role</label>
                     <select id="editRole" required>
@@ -180,7 +135,6 @@
         </div>
     </div>
 
-    <!-- MOBILE BOTTOM NAVIGATION -->
     <nav class="mobile-bottom-nav">
         <a href="dashboard.html" class="mobile-nav-item"><span class="icon">📊</span><span class="text">Home</span></a>
         <a href="items.html" class="mobile-nav-item"><span class="icon">📋</span><span class="text">Items</span></a>
@@ -189,7 +143,6 @@
         <a href="javascript:void(0)" class="mobile-nav-item" onclick="toggleMoreMenu(event)"><span class="icon">☰</span><span class="text">More</span></a>
     </nav>
 
-    <!-- MORE MENU POPUP -->
     <div id="moreMenu" class="more-menu-popup">
         <a href="discrepancies.html">⚠️ Discrepancies</a>
         <a href="reports.html">📈 Reports</a>
@@ -198,41 +151,22 @@
         <a href="#" onclick="logout()" style="color: #e74c3c; border-top: 1px solid #eee; margin-top: 5px; padding-top: 10px;">🚪 Logout</a>
     </div>
 
-    <!-- SCRIPTS (TAMANG ORDER) -->
     <script src="config.js"></script>
     <script src="auth.js"></script>
     <script src="users.js"></script>
-</body>
-</html>
-    <!-- SCRIPTS -->
-    <script src="config.js"></script>
-    <script src="auth.js"></script>
-    
-    <!-- Yung specific na JS file para sa page na yon (palitan ito depende sa page) -->
-    <script src="users.js"></script> 
-    
     <script>
-        // ===== MORE MENU SCRIPT (ITO YUNG NAWALA KAYA NAG-EERROR) =====
         function toggleMoreMenu(event) {
             if (event) event.preventDefault();
             const menu = document.getElementById("moreMenu");
             if (menu) {
-                if (menu.style.display === "flex") {
-                    menu.style.display = "none";
-                } else {
-                    menu.style.display = "flex";
-                }
+                menu.style.display = (menu.style.display === "flex") ? "none" : "flex";
             }
         }
-
-        // Para sumara yung menu kapag clinick sa labas
         document.addEventListener("click", function(event) {
             const menu = document.getElementById("moreMenu");
             const moreBtn = document.querySelector('.mobile-nav-item[onclick*="toggleMoreMenu"]');
-            if (menu && menu.style.display === "flex") {
-                if (!menu.contains(event.target) && (!moreBtn || !moreBtn.contains(event.target))) {
-                    menu.style.display = "none";
-                }
+            if (menu && menu.style.display === "flex" && !menu.contains(event.target) && (!moreBtn || !moreBtn.contains(event.target))) {
+                menu.style.display = "none";
             }
         });
     </script>
