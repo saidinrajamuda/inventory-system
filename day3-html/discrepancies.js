@@ -2,14 +2,23 @@
 
 const API_URL = `${window.API_BASE_URL}/api/verifications`;
 
+// ===== INITIALIZE (ITO YUNG NAWALA) =====
 document.addEventListener("DOMContentLoaded", () => {
+    // 1. Check login
     if (!isLoggedIn()) {
         window.location.href = "login.html";
         return;
     }
+
+    // 2. I-apply yung mga menu (para lumabas yung My Profile, etc.)
+    if (typeof applyRoleBasedUI === "function") {
+        applyRoleBasedUI();
+    }
+
+    // 3. I-load yung table
     loadDiscrepancies();
 
-    // Handle Resolve Form Submit
+    // 4. Handle Resolve Form Submit
     const resolveForm = document.getElementById("resolveForm");
     if (resolveForm) {
         resolveForm.addEventListener("submit", async (e) => {
