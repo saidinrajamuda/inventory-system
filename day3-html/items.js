@@ -1,4 +1,4 @@
-// ===== ITEM LIST - FINAL CLEAN VERSION =====
+// ===== ITEM LIST - FIXED VERSION =====
 const API_URL = `${window.API_BASE_URL}/api/items`;
 const API_WAREHOUSES = `${window.API_BASE_URL}/api/warehouses`;
 
@@ -7,6 +7,13 @@ let allItems = [];
 // ===== LOAD ITEMS =====
 async function loadItems() {
     const tbody = document.getElementById("itemsTableBody");
+    
+    // Check muna kung may token bago mag-fetch
+    if (!getToken()) {
+        window.location.href = "login.html";
+        return;
+    }
+
     try {
         const response = await fetch(API_URL, { headers: authHeaders() });
         const result = await response.json();
@@ -14,6 +21,8 @@ async function loadItems() {
         if (result.success) {
             allItems = result.data;
             renderTable(allItems);
+        } else {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:red;">⚠️ ${result.message}</td></tr>`;
         }
     } catch (error) {
         console.error("Error:", error);
@@ -29,6 +38,9 @@ async function loadWarehousesForFilter() {
 
         if (result.success) {
             const select = document.getElementById("filterSite");
+            // Clear existing options except the first one
+            select.innerHTML = '<option value="All">🌐 All Sites</option>';
+            
             result.data.forEach(w => {
                 const opt = document.createElement("option");
                 opt.value = w.id; 
@@ -106,27 +118,35 @@ function filterItems() {
 
 // ===== SHOW QR =====
 async function showQRCode(id) {
-    const response = await fetch(`${API_URL}/${id}/qrcode`, { headers: authHeaders() });
-    const result = await response.json();
-    if (result.success) {
-        const { item, qrCode } = result.data;
-        let modal = document.createElement("div");
-        modal.style.cssText = `position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 9999;`;
-        modal.innerHTML = `<div style="background: white; padding: 30px; border-radius: 12px; text-align: center; max-width: 400px;"><h2>${item.name}</h2><img src="${qrCode}" style="width: 300px; height: 300px;" /><br><button onclick="this.closest('div[style*=fixed]').remove()" style="margin-top: 20px; padding: 10px 30px; background: #1e3a5f; color: white; border: none; border-radius: 6px; cursor: pointer;">Close</button></div>`;
-        document.body.appendChild(modal);
+    try {
+        const response = await fetch(`${API_URL}/${id}/qrcode`, { headers: authHeaders() });
+        const result = await response.json();
+        if (result.success) {
+            const { item, qrCode } = result.data;
+            let modal = document.createElement("div");
+            modal.style.cssText = `position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 9999;`;
+            modal.innerHTML = `<div style="background: white; padding: 30px; border-radius: 12px; text-align: center; max-width: 400px;"><h2>${item.name}</h2><img src="${qrCode}" style="width: 300px; height: 300px;" /><br><button onclick="this.closest('div[style*=fixed]').remove()" style="margin-top: 20px; padding: 10px 30px; background: #1e3a5f; color: white; border: none; border-radius: 6px; cursor: pointer;">Close</button></div>`;
+            document.body.appendChild(modal);
+        }
+    } catch (error) {
+        console.error("QR error:", error);
     }
 }
 
 // ===== SHOW BARCODE =====
 async function showBarcode(id) {
-    const response = await fetch(`${API_URL}/${id}/barcode`, { headers: authHeaders() });
-    const result = await response.json();
-    if (result.success) {
-        const { item, barcode } = result.data;
-        let modal = document.createElement("div");
-        modal.style.cssText = `position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 9999;`;
-        modal.innerHTML = `<div style="background: white; padding: 30px; border-radius: 12px; text-align: center; max-width: 500px;"><h2>${item.name}</h2><img src="${barcode}" style="max-width: 100%; height: auto;" /><br><button onclick="this.closest('div[style*=fixed]').remove()" style="margin-top: 20px; padding: 10px 30px; background: #8e44ad; color: white; border: none; border-radius: 6px; cursor: pointer;">Close</button></div>`;
-        document.body.appendChild(modal);
+    try {
+        const response = await fetch(`${API_URL}/${id}/barcode`, { headers: authHeaders() });
+        const result = await response.json();
+        if (result.success) {
+            const { item, barcode } = result.data;
+            let modal = document.createElement("div");
+            modal.style.cssText = `position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 9999;`;
+            modal.innerHTML = `<div style="background: white; padding: 30px; border-radius: 12px; text-align: center; max-width: 500px;"><h2>${item.name}</h2><img src="${barcode}" style="max-width: 100%; height: auto;" /><br><button onclick="this.closest('div[style*=fixed]').remove()" style="margin-top: 20px; padding: 10px 30px; background: #8e44ad; color: white; border: none; border-radius: 6px; cursor: pointer;">Close</button></div>`;
+            document.body.appendChild(modal);
+        }
+    } catch (error) {
+        console.error("Barcode error:", error);
     }
 }
 
@@ -241,3 +261,18 @@ function printItemList() {
     printWindow.focus();
     setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
 }
+
+// ===== INITIALIZE (ITO YUNG NAWALANG PARTE) =====
+document.addEventListener("DOMContentLoaded", () => {
+    // Check login muna
+    if (!isLoggedIn()) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    // Simulan i-load ang data
+    loadItems();
+    loadWarehousesForFilter();
+
+    console.log("✅ Items page loaded successfully!");
+});

@@ -100,7 +100,7 @@
     <script src="items.js"></script>
     
     <script>
-        // Inalisan natin ng Base64 logo para hindi mag-hang ang browser
+        // Inayos na Excel Export (walang logo para hindi mag-hang, text title lang)
         async function exportToExcel() {
             if (typeof allItems === 'undefined' || !allItems || allItems.length === 0) {
                 alert("⚠️ No items to export.");
@@ -114,7 +114,7 @@
                 // Page setup
                 worksheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, margins: { top: 1, bottom: 1, left: 0.5, right: 0.5 } };
 
-                // Header Title (Imbes na logo, text na lang muna)
+                // Header Title (Text lang, walang Base64 image)
                 worksheet.mergeCells('A1:G1');
                 const titleCell = worksheet.getCell('A1');
                 titleCell.value = 'COMPACT II GENCON INC. - INVENTORY REPORT';
@@ -169,4 +169,4 @@
         }
     </script>
 </body>
-</html>s
+</html>
