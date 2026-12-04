@@ -157,3 +157,37 @@
     </script>
 </body>
 </html>
+    <!-- SCRIPTS -->
+    <script src="config.js"></script>
+    <script src="auth.js"></script>
+    
+    <!-- Yung specific na JS file para sa page na yon (palitan ito depende sa page) -->
+    <script src="issue.js"></script> 
+    
+    <script>
+        // ===== MORE MENU SCRIPT (ITO YUNG NAWALA KAYA NAG-EERROR) =====
+        function toggleMoreMenu(event) {
+            if (event) event.preventDefault();
+            const menu = document.getElementById("moreMenu");
+            if (menu) {
+                if (menu.style.display === "flex") {
+                    menu.style.display = "none";
+                } else {
+                    menu.style.display = "flex";
+                }
+            }
+        }
+
+        // Para sumara yung menu kapag clinick sa labas
+        document.addEventListener("click", function(event) {
+            const menu = document.getElementById("moreMenu");
+            const moreBtn = document.querySelector('.mobile-nav-item[onclick*="toggleMoreMenu"]');
+            if (menu && menu.style.display === "flex") {
+                if (!menu.contains(event.target) && (!moreBtn || !moreBtn.contains(event.target))) {
+                    menu.style.display = "none";
+                }
+            }
+        });
+    </script>
+</body>
+</html>
