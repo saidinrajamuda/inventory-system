@@ -107,23 +107,14 @@ async function loadWarehouses() {
 
 // ===== ADD OR UPDATE ITEM =====
 async function addItem(event) {
-    event.preventDefault();
+    // Pigilan ang page refresh (ito yung kulang kanina)
+    if (event) event.preventDefault(); 
 
     const name = document.getElementById("itemName").value.trim();
-    const code = document.getElementById("uniqueCode").value.trim();
-    const category = document.getElementById("category").value;
-    const quantity = parseInt(document.getElementById("quantity").value);
-    const location = document.getElementById("location").value.trim();
-    const unit = document.getElementById("unit").value;
-    const reorderLevel = parseInt(document.getElementById("reorderLevel").value) || 5;
-    const warehouseId = document.getElementById("warehouse").value || null;
-    const condition = document.getElementById("condition").value;
-
-    if (!name || !code || !category || isNaN(quantity) || !condition) {
-        alert("⚠️ Please fill in all required fields!");
-        return;
-    }
-
+    // ... (ituloy mo lang yung mga variables mo dito, walang babaguhin) ...
+    
+    // [Keep your existing variables here...]
+    
     const itemData = { 
         code, name, category, quantity, location, condition,
         unit, 
@@ -132,8 +123,8 @@ async function addItem(event) {
     };
 
     try {
+        // [Keep your existing fetch code here...]
         let response;
-
         if (editingId !== null) {
             response = await fetch(`${API_URL}/${editingId}`, {
                 method: "PUT",
@@ -165,6 +156,30 @@ async function addItem(event) {
         alert("⚠️ Server error. Please try again.");
     }
 }
+
+// ===== INITIALIZE (Palitan mo yung nasa pinakababa ng script.js) =====
+document.addEventListener("DOMContentLoaded", () => {
+    if (!isLoggedIn()) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    // Siguraduhing tama ang ID ng form mo dito
+    const form = document.querySelector("form"); 
+    if (form) {
+        form.addEventListener("submit", addItem);
+    }
+
+    loadItems();
+    loadWarehouses();
+    
+    // I-update ang pangalan sa taas
+    if (typeof updateUserInfo === "function") {
+        updateUserInfo();
+    }
+    
+    console.log("✅ Add Item page loaded!");
+});
 
 // ===== EDIT ITEM =====
 async function editItem(id) {
