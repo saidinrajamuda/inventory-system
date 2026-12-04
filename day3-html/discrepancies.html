@@ -123,3 +123,33 @@
         <a href="profile.html">👤 My Profile</a>
         <a href="#" onclick="logout()" style="color: #e74c3c; border-top: 1px solid #eee; margin-top: 5px; padding-top: 10px;">🚪 Logout</a>
     </div>
+        <!-- IDAGDAG ITO SA PINAKABABA NG DISCREPANCIES.HTML -->
+    <script src="config.js"></script>
+    <script src="auth.js"></script>
+    <script src="discrepancies.js"></script>
+
+    <script>
+        // Para gumana yung More Menu sa mobile
+        function toggleMoreMenu(event) {
+            if (event) event.preventDefault();
+            const menu = document.getElementById("moreMenu");
+            if (menu.style.display === "flex") {
+                menu.style.display = "none";
+            } else {
+                menu.style.display = "flex";
+            }
+        }
+
+        // Isara ang menu kapag nag-click sa labas
+        document.addEventListener("click", function(event) {
+            const menu = document.getElementById("moreMenu");
+            const moreBtn = document.querySelector('.mobile-nav-item[onclick*="toggleMoreMenu"]');
+            if (menu && menu.style.display === "flex") {
+                if (!menu.contains(event.target) && (!moreBtn || !moreBtn.contains(event.target))) {
+                    menu.style.display = "none";
+                }
+            }
+        });
+    </script>
+</body>
+</html>
