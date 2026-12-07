@@ -120,32 +120,53 @@ document.addEventListener("DOMContentLoaded", () => {
 // ===== APPROVE =====
 async function approveRequest(id) {
     if (!confirm("Approve this request?")) return;
-    const res = await fetch(`${API_REQUESTS}/${id}/approve`, { method: "PUT", headers: authHeaders() });
-    const result = await res.json();
-    alert(result.message);
-    loadRequests();
+    try {
+        const res = await fetch(`${API_REQUESTS}/${id}/approve`, { method: "PUT", headers: authHeaders() });
+        const result = await res.json();
+        alert(result.success ? "✅ " + result.message : "⚠️ " + result.message);
+        loadRequests();
+    } catch (error) {
+        alert("❌ Cannot connect to server.");
+    }
 }
 
 // ===== REJECT =====
 async function rejectRequest(id) {
     if (!confirm("Reject this request?")) return;
-    const res = await fetch(`${API_REQUESTS}/${id}/reject`, { method: "PUT", headers: authHeaders() });
-    const result = await res.json();
-    alert(result.message);
-    loadRequests();
+    try {
+        const res = await fetch(`${API_REQUESTS}/${id}/reject`, { method: "PUT", headers: authHeaders() });
+        const result = await res.json();
+        alert(result.success ? "✅ " + result.message : "⚠️ " + result.message);
+        loadRequests();
+    } catch (error) {
+        alert("❌ Cannot connect to server.");
+    }
 }
 
-// ===== RELEASE (Gamit ang Prompt) =====
+// ===== RELEASE (Inayos na ang Error Handling) =====
 async function releaseRequest(id) {
     const released_to = prompt("Released to (person/name):");
     if (!released_to) return;
-    const res = await fetch(`${API_REQUESTS}/${id}/release`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({ released_to })
-    });
-    const result = await res.json();
-    alert(result.message);
-    loadRequests();
-    loadItemsDropdown();
+
+    try {
+        const res = await fetch(`${API_REQUESTS}/${id}/release`, {
+            method: "PUT",
+            headers: authHeaders(),
+            body: JSON.stringify({ released_to })
+        });
+        const result = await res.json();
+        
+        // Kung success, success message. Kung fail (tulad ng insufficient stock), warning message
+        if (result.success) {
+            alert("✅ " + result.message);
+            loadRequests();
+            loadItemsDropdown();
+        } else {
+            // Dito lalabas yung "Insufficient stock. Available: 20, Requested: 100"
+            alert("⚠️ " + result.message);
+        }
+    } catch (error) {
+        console.error("Release error:", error);
+        alert("❌ Cannot connect to server.");
+    }
 }
