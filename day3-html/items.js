@@ -75,7 +75,6 @@ function renderTable(items) {
             statusLabel = " (Low)";
         }
 
-        // Safe Fallbacks (para hindi mag-crash kung undefined)
         const brandDisplay = item.brand || "-";
         const typeDisplay = item.item_type || "-";
         const deptDisplay = item.department || "-";
@@ -99,18 +98,33 @@ function renderTable(items) {
             </td>
         </tr>
         `;
-    }).join(""); // <--- ITO YUNG NAWALA KAYA NAG-CRASH
+    }).join(""); 
 }
 
-// ===== FILTER =====
+// ===== FILTER (Kumpleto na Category, Type, Dept) =====
 function filterItems() {
     const searchQuery = document.getElementById("searchItem").value.toLowerCase();
     const selectedSiteId = document.getElementById("filterSite").value;
+    const selectedCategory = document.getElementById("filterCategory").value;
+    const selectedType = document.getElementById("filterType").value;
+    const selectedDept = document.getElementById("filterDept").value;
     
     let filteredItems = allItems;
 
     if (selectedSiteId !== "All") {
         filteredItems = filteredItems.filter(item => item.warehouse_id == selectedSiteId);
+    }
+
+    if (selectedCategory !== "All") {
+        filteredItems = filteredItems.filter(item => item.category === selectedCategory);
+    }
+
+    if (selectedType !== "All") {
+        filteredItems = filteredItems.filter(item => item.item_type === selectedType);
+    }
+
+    if (selectedDept !== "All") {
+        filteredItems = filteredItems.filter(item => item.department === selectedDept);
     }
 
     if (searchQuery.trim() !== "") {
@@ -173,7 +187,6 @@ function printItemList() {
     
     rows.forEach((row, index) => {
         const cells = row.querySelectorAll("td");
-        // Pinalitan natin index para makuha yung tamang data sa column
         if (cells.length >= 9) { 
             tableHTML += `
                 <tr>
