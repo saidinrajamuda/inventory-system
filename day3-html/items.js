@@ -77,22 +77,26 @@ function renderTable(items) {
             statusLabel = " (Low)";
         }
 
+    // Sa loob ng items.map(item => { ... })
         return `
         <tr>
             <td data-label="ID">${item.id}</td>
             <td data-label="Code">${item.code}</td>
             <td data-label="Name">${item.name}</td>
             <td data-label="Category">${item.category}</td>
+            <td data-label="Brand">${item.brand || '-'}</td>       <!-- BAGONG DAGDAG -->
+            <td data-label="Type">${item.item_type || '-'}</td>    <!-- BAGONG DAGDAG -->
+            <td data-label="Dept">${item.department || '-'}</td>   <!-- BAGONG DAGDAG -->
             <td data-label="Qty" style="color: ${qtyColor}; font-weight: bold; background: ${qtyBg};">
-                ${item.quantity} ${item.unit || ''} ${statusLabel}
+            ${item.quantity} ${item.unit || ''} ${statusLabel}
             </td>
             <td data-label="Condition">${item.condition}</td>
             <td data-label="Actions">
-                <button onclick="showQRCode('${item.id}')" style="background-color: #27ae60; color: white; padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer;">QR</button>
-                <button onclick="showBarcode('${item.id}')" style="background-color: #8e44ad; color: white; padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer;">Barcode</button>
+                <button onclick="showQRCode('${item.id}')" ...>QR</button>
+                <button onclick="showBarcode('${item.id}')" ...>Barcode</button>
             </td>
         </tr>
-    `}).join("");
+    `;
 }
 
 // ===== FILTER =====
