@@ -50,10 +50,13 @@ async function loadRequests() {
             if (r.status === "Pending" && isAdmin()) {
                 actions = `
                     <button onclick="approveRequest(${r.id}, ${r.item_id}, ${r.quantity})" style="background:#27ae60;">Approve</button>
-                    <button onclick="rejectRequest(${r.id})" style="background:#e74c3c;">Reject</button>
+                    <button onclick="rejectRequest(${r.id})" style="background:#e74c3c; margin-left: 5px;">Reject</button>
                 `;
             } else if (r.status === "Approved" && isAdmin()) {
                 actions = `<button onclick="releaseRequest(${r.id})" style="background:#2980b9;">Release</button>`;
+            } else if (r.status === "Released" || r.status === "Rejected") {
+                // Ito yung bagong Delete button
+                actions = `<button onclick="deleteRequest(${r.id})" style="background:#e74c3c; font-size: 12px; padding: 6px 12px;">🗑️ Remove</button>`;
             }
 
             return `
@@ -117,12 +120,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
-// ===== APPROVE (May Stock Check na) =====
+// ===== APPROVE (May Stock Check) =====
 async function approveRequest(id, item_id, req_quantity) {
     if (!confirm("Approve this request?")) return;
     
     try {
-        // 1. Kunin muna ang current stock ng item
         const itemRes = await fetch(`${API_ITEMS}/${item_id}`, { headers: authHeaders() });
         const itemResult = await itemRes.json();
 
@@ -133,13 +135,11 @@ async function approveRequest(id, item_id, req_quantity) {
 
         const currentStock = itemResult.data.quantity;
 
-        // 2. I-validate kung sapat ba ang stock
         if (currentStock < req_quantity) {
             alert(`⚠️ Cannot approve. Insufficient stock!\n\nAvailable: ${currentStock}\nRequested: ${req_quantity}`);
-            return; // Itigil ang approval
+            return;
         }
 
-        // 3. Kung sapat, saka mag-approve
         const res = await fetch(`${API_REQUESTS}/${id}/approve`, { method: "PUT", headers: authHeaders() });
         const result = await res.json();
         
@@ -188,6 +188,30 @@ async function releaseRequest(id) {
         }
     } catch (error) {
         console.error("Release error:", error);
+        alert("❌ Cannot connect to server.");
+    }
+}
+
+// ===== DELETE / REMOVE REQUEST =====
+async function deleteRequest(id) {
+    if (!confirm("Are you sure you want to remove this record from history?")) return;
+
+    try {
+        // Ipapasa natin ito sa backend gamit ang DELETE method
+        const res = await fetch(`${API_REQUESTS}/${id}`, {
+            method: "DELETE",
+            headers: authHeaders()
+        });
+        const result = await res.json();
+
+        if (result.success) {
+            alert("✅ Record removed.");
+            loadRequests(); // Refresh ang table
+        } else {
+            alert("⚠️ " + result.message);
+        }
+    } catch (error) {
+        console.error("Delete error:", error);
         alert("❌ Cannot connect to server.");
     }
 }
