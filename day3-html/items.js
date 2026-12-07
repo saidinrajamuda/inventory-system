@@ -8,7 +8,6 @@ let allItems = [];
 async function loadItems() {
     const tbody = document.getElementById("itemsTableBody");
     
-    // Check muna kung may token bago mag-fetch
     if (!getToken()) {
         window.location.href = "login.html";
         return;
@@ -22,11 +21,11 @@ async function loadItems() {
             allItems = result.data;
             renderTable(allItems);
         } else {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:red;">⚠️ ${result.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;color:red;">⚠️ ${result.message}</td></tr>`;
         }
     } catch (error) {
         console.error("Error:", error);
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:red;">⚠️ Cannot connect to server</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;color:red;">⚠️ Cannot connect to server</td></tr>`;
     }
 }
 
@@ -38,7 +37,6 @@ async function loadWarehousesForFilter() {
 
         if (result.success) {
             const select = document.getElementById("filterSite");
-            // Clear existing options except the first one
             select.innerHTML = '<option value="All">🌐 All Sites</option>';
             
             result.data.forEach(w => {
@@ -58,7 +56,7 @@ function renderTable(items) {
     const tbody = document.getElementById("itemsTableBody");
 
     if (!items || items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:20px;">📭 No items found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:20px;">📭 No items found.</td></tr>`;
         return;
     }
 
@@ -77,26 +75,31 @@ function renderTable(items) {
             statusLabel = " (Low)";
         }
 
-    // Sa loob ng items.map(item => { ... })
+        // Safe Fallbacks (para hindi mag-crash kung undefined)
+        const brandDisplay = item.brand || "-";
+        const typeDisplay = item.item_type || "-";
+        const deptDisplay = item.department || "-";
+
         return `
         <tr>
             <td data-label="ID">${item.id}</td>
             <td data-label="Code">${item.code}</td>
             <td data-label="Name">${item.name}</td>
             <td data-label="Category">${item.category}</td>
-            <td data-label="Brand">${item.brand || '-'}</td>       <!-- BAGONG DAGDAG -->
-            <td data-label="Type">${item.item_type || '-'}</td>    <!-- BAGONG DAGDAG -->
-            <td data-label="Dept">${item.department || '-'}</td>   <!-- BAGONG DAGDAG -->
+            <td data-label="Brand">${brandDisplay}</td>
+            <td data-label="Type">${typeDisplay}</td>
+            <td data-label="Dept">${deptDisplay}</td>
             <td data-label="Qty" style="color: ${qtyColor}; font-weight: bold; background: ${qtyBg};">
-            ${item.quantity} ${item.unit || ''} ${statusLabel}
+                ${item.quantity} ${item.unit || ''} ${statusLabel}
             </td>
             <td data-label="Condition">${item.condition}</td>
             <td data-label="Actions">
-                <button onclick="showQRCode('${item.id}')" ...>QR</button>
-                <button onclick="showBarcode('${item.id}')" ...>Barcode</button>
+                <button onclick="showQRCode('${item.id}')" style="background-color: #27ae60; color: white; padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; margin-right: 2px;">QR</button>
+                <button onclick="showBarcode('${item.id}')" style="background-color: #8e44ad; color: white; padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer;">Barcode</button>
             </td>
         </tr>
-    `;
+        `;
+    }).join(""); // <--- ITO YUNG NAWALA KAYA NAG-CRASH
 }
 
 // ===== FILTER =====
@@ -170,15 +173,15 @@ function printItemList() {
     
     rows.forEach((row, index) => {
         const cells = row.querySelectorAll("td");
-        if (cells.length >= 6) {
+        // Pinalitan natin index para makuha yung tamang data sa column
+        if (cells.length >= 9) { 
             tableHTML += `
                 <tr>
                     <td style="text-align: center;">${index + 1}</td>
                     <td>${cells[1].innerText}</td>
                     <td>${cells[2].innerText}</td>
                     <td>${cells[3].innerText}</td>
-                    <td style="text-align: center;">${cells[4].innerText}</td>
-                    <td style="text-align: center;">${cells[5].innerText}</td>
+                    <td>${cells[7].innerText}</td>
                 </tr>
             `;
         }
@@ -221,8 +224,7 @@ function printItemList() {
                         <th style="width: 20%;">PRODUCT CODE</th>
                         <th style="width: 30%;">NAME / DESCRIPTION</th>
                         <th style="width: 20%;">CLASSIFICATION</th>
-                        <th style="width: 10%; text-align: center;">QTY</th>
-                        <th style="width: 15%; text-align: center;">UNIT</th>
+                        <th style="width: 25%;">QTY</th>
                     </tr>
                 </thead>
                 <tbody>${tableHTML}</tbody>
@@ -266,17 +268,12 @@ function printItemList() {
     setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
 }
 
-// ===== INITIALIZE (ITO YUNG NAWALANG PARTE) =====
+// ===== INITIALIZE =====
 document.addEventListener("DOMContentLoaded", () => {
-    // Check login muna
     if (!isLoggedIn()) {
         window.location.href = "login.html";
         return;
     }
-
-    // Simulan i-load ang data
     loadItems();
     loadWarehousesForFilter();
-
-    console.log("✅ Items page loaded successfully!");
 });

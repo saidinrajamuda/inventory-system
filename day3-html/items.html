@@ -55,17 +55,16 @@
                 </div>
 
                 <div style="overflow-x: auto;">
-                    <table style="width: 100%; min-width: 800px;">
-                        
+                    <table style="width: 100%; min-width: 900px;"> <!-- Pinalapad ko para magkasya lahat -->
                         <thead>
                             <tr>
                                 <th>ID</th>
                                 <th>Unique Code</th>
                                 <th>Item Name</th>
                                 <th>Category</th>
-                                <th>Brand</th>          <!-- BAGONG DAGDAG -->
-                                <th>Type</th>           <!-- BAGONG DAGDAG -->
-                                <th>Dept</th>           <!-- BAGONG DAGDAG -->
+                                <th>Brand</th>
+                                <th>Type</th>
+                                <th>Dept</th>
                                 <th>Qty</th>
                                 <th>Condition</th>
                                 <th>Actions</th>
@@ -104,7 +103,7 @@
     <script src="items.js"></script>
     
     <script>
-        // Inayos na Excel Export (walang logo para hindi mag-hang, text title lang)
+        // Inayos na Excel Export
         async function exportToExcel() {
             if (typeof allItems === 'undefined' || !allItems || allItems.length === 0) {
                 alert("⚠️ No items to export.");
@@ -115,38 +114,37 @@
                 const workbook = new ExcelJS.Workbook();
                 const worksheet = workbook.addWorksheet('Inventory Report');
                 
-                // Page setup
-                worksheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, margins: { top: 1, bottom: 1, left: 0.5, right: 0.5 } };
+                worksheet.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true };
 
-                // Header Title (Text lang, walang Base64 image)
-                worksheet.mergeCells('A1:G1');
+                worksheet.mergeCells('A1:J1');
                 const titleCell = worksheet.getCell('A1');
                 titleCell.value = 'COMPACT II GENCON INC. - INVENTORY REPORT';
                 titleCell.font = { size: 14, bold: true };
                 titleCell.alignment = { horizontal: 'center' };
 
-                // Column Headers
-                const headerRow = worksheet.addRow(['ID', 'Unique Code', 'Item Name', 'Category', 'Qty', 'Condition', 'Site']);
+                // Idinagdag ang Brand, Type at Dept
+                const headerRow = worksheet.addRow(['ID', 'Unique Code', 'Item Name', 'Category', 'Brand', 'Type', 'Dept', 'Qty', 'Condition', 'Site']);
                 headerRow.font = { bold: true };
                 headerRow.eachCell((cell) => {
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD3D3D3' } };
                     cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
                 });
 
-                // Data Rows
                 allItems.forEach(item => {
                     worksheet.addRow([
                         item.id,
                         item.code,
                         item.name,
                         item.category,
+                        item.brand || '-',
+                        item.item_type || '-',
+                        item.department || '-',
                         item.quantity,
                         item.condition,
-                        item.site || 'N/A'
+                        item.warehouse_name || 'N/A'
                     ]);
                 });
 
-                // Auto-fit column widths
                 worksheet.columns.forEach((column, i) => {
                     let maxLength = 0;
                     column.eachCell({ includeEmpty: true }, (cell) => {
@@ -156,7 +154,6 @@
                     column.width = maxLength < 10 ? 10 : maxLength + 2;
                 });
 
-                // Generate & Download
                 const buffer = await workbook.xlsx.writeBuffer();
                 const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
                 const url = window.URL.createObjectURL(blob);
@@ -168,7 +165,7 @@
 
             } catch (error) {
                 console.error("Export Error:", error);
-                alert("⚠️ Error exporting to Excel. Check console for details.");
+                alert("⚠️ Error exporting to Excel.");
             }
         }
     </script>
