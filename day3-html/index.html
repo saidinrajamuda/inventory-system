@@ -41,7 +41,6 @@
 
             <section class="content-card" style="margin-bottom: 20px;" data-role="admin">
                 <h2 id="formTitle">Add New Item</h2>
-                <!-- Binigyan natin ng ID at onsubmit="return false;" para hindi mag-refresh -->
                 <form id="itemForm" onsubmit="return false;">
                     <div class="form-grid">
                         <div>
@@ -71,6 +70,27 @@
                             <label for="brand">Brand:</label>
                             <input type="text" id="brand" name="brand" placeholder="e.g. Bosch">
                         </div>
+                        
+                        <!-- BAGONG DAGDAG: Item Type at Department -->
+                        <div>
+                            <label for="itemType">Item Type:</label>
+                            <select id="itemType" name="itemType" required>
+                                <option value="">-- Select Type --</option>
+                                <option value="Tools">Tools</option>
+                                <option value="Equipment">Equipment</option>
+                                <option value="Consumables">Consumables (Materials)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="department">Department:</label>
+                            <select id="department" name="department" required>
+                                <option value="">-- Select Department --</option>
+                                <option value="Construction">Construction</option>
+                                <option value="Office">Office</option>
+                            </select>
+                        </div>
+                        <!-- HANGGANG DITO -->
+
                         <div>
                             <label for="quantity">Quantity:</label>
                             <input type="number" id="quantity" name="quantity" min="0" required>
@@ -178,7 +198,7 @@
         <a href="#" onclick="logout()" style="color: #e74c3c; border-top: 1px solid #eee; margin-top: 5px; padding-top: 10px;">🚪 Logout</a>
     </div>
 
-    <!-- MGA SCRIPTS (ITO YUNG NAWALA KANINA) -->
+    <!-- MGA SCRIPTS -->
     <script src="config.js"></script>
     <script src="auth.js"></script>
     <script src="script.js"></script>

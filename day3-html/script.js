@@ -89,7 +89,7 @@ async function loadWarehouses() {
     }
 }
 
-// ===== ADD OR UPDATE ITEM (Kumpleto na) =====
+// ===== ADD OR UPDATE ITEM =====
 async function addItem(event) {
     if (event) event.preventDefault(); 
 
@@ -97,6 +97,9 @@ async function addItem(event) {
     const name = document.getElementById("itemName").value.trim();
     const code = document.getElementById("uniqueCode").value.trim();
     const category = document.getElementById("category").value;
+    const itemType = document.getElementById("itemType").value;
+    const department = document.getElementById("department").value;
+    const brand = document.getElementById("brand").value.trim();
     const quantity = parseInt(document.getElementById("quantity").value);
     const location = document.getElementById("location").value.trim();
     const unit = document.getElementById("unit").value;
@@ -104,14 +107,15 @@ async function addItem(event) {
     const warehouseId = document.getElementById("warehouse").value || null;
     const condition = document.getElementById("condition").value;
 
-    if (!name || !code || !category || isNaN(quantity) || !condition) {
+    if (!name || !code || !category || !itemType || !department || isNaN(quantity) || !condition) {
         alert("⚠️ Please fill in all required fields!");
         return;
     }
 
     const itemData = { 
-        code, name, category, quantity, location, condition,
-        unit, 
+        code, name, category, quantity, location, condition, unit, brand,
+        item_type: itemType,
+        department: department,
         reorder_level: reorderLevel,
         warehouse_id: warehouseId
     };
@@ -168,6 +172,9 @@ async function editItem(id) {
         document.getElementById("itemName").value = item.name;
         document.getElementById("uniqueCode").value = item.code;
         document.getElementById("category").value = item.category;
+        document.getElementById("itemType").value = item.item_type || "";
+        document.getElementById("department").value = item.department || "";
+        document.getElementById("brand").value = item.brand || "";
         document.getElementById("quantity").value = item.quantity;
         document.getElementById("location").value = item.location || "";
         document.getElementById("condition").value = item.condition;
@@ -175,7 +182,6 @@ async function editItem(id) {
         document.getElementById("reorderLevel").value = item.reorder_level || 5;
         document.getElementById("warehouse").value = item.warehouse_id || "";
 
-        // I-set ang ID para malaman ng addItem na UPDATE ito
         editingId = id;
 
         const submitBtn = document.getElementById("submitBtn");
@@ -272,7 +278,7 @@ async function showBarcode(id) {
     } catch (error) { console.error(error); }
 }
 
-// ===== INITIALIZE (Isang beses lang ito dapat) =====
+// ===== INITIALIZE =====
 document.addEventListener("DOMContentLoaded", () => {
     if (!isLoggedIn()) {
         window.location.href = "login.html";
