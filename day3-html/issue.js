@@ -49,7 +49,7 @@ async function loadRequests() {
             let actions = "—";
             if (r.status === "Pending" && isAdmin()) {
                 actions = `
-                    <button onclick="approveRequest(${r.id})" style="background:#27ae60;">Approve</button>
+                    <button onclick="approveRequest(${r.id}, ${r.item_id}, ${r.quantity})" style="background:#27ae60;">Approve</button>
                     <button onclick="rejectRequest(${r.id})" style="background:#e74c3c;">Reject</button>
                 `;
             } else if (r.status === "Approved" && isAdmin()) {
@@ -117,15 +117,38 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
-// ===== APPROVE =====
-async function approveRequest(id) {
+// ===== APPROVE (May Stock Check na) =====
+async function approveRequest(id, item_id, req_quantity) {
     if (!confirm("Approve this request?")) return;
+    
     try {
+        // 1. Kunin muna ang current stock ng item
+        const itemRes = await fetch(`${API_ITEMS}/${item_id}`, { headers: authHeaders() });
+        const itemResult = await itemRes.json();
+
+        if (!itemResult.success) {
+            alert("⚠️ Cannot check item stock. Please try again.");
+            return;
+        }
+
+        const currentStock = itemResult.data.quantity;
+
+        // 2. I-validate kung sapat ba ang stock
+        if (currentStock < req_quantity) {
+            alert(`⚠️ Cannot approve. Insufficient stock!\n\nAvailable: ${currentStock}\nRequested: ${req_quantity}`);
+            return; // Itigil ang approval
+        }
+
+        // 3. Kung sapat, saka mag-approve
         const res = await fetch(`${API_REQUESTS}/${id}/approve`, { method: "PUT", headers: authHeaders() });
         const result = await res.json();
+        
         alert(result.success ? "✅ " + result.message : "⚠️ " + result.message);
         loadRequests();
+        loadItemsDropdown();
+
     } catch (error) {
+        console.error("Approve error:", error);
         alert("❌ Cannot connect to server.");
     }
 }
@@ -143,7 +166,7 @@ async function rejectRequest(id) {
     }
 }
 
-// ===== RELEASE (Inayos na ang Error Handling) =====
+// ===== RELEASE =====
 async function releaseRequest(id) {
     const released_to = prompt("Released to (person/name):");
     if (!released_to) return;
@@ -156,13 +179,11 @@ async function releaseRequest(id) {
         });
         const result = await res.json();
         
-        // Kung success, success message. Kung fail (tulad ng insufficient stock), warning message
         if (result.success) {
             alert("✅ " + result.message);
             loadRequests();
             loadItemsDropdown();
         } else {
-            // Dito lalabas yung "Insufficient stock. Available: 20, Requested: 100"
             alert("⚠️ " + result.message);
         }
     } catch (error) {
