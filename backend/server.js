@@ -65,6 +65,7 @@ app.get("/api/items", authenticateToken, async (req, res) => {
             `SELECT i.id, i.code, i.name, i.category, i.quantity, 
                     i.location, i.condition_status AS \`condition\`,
                     i.unit, i.reorder_level, i.warehouse_id,
+                    i.item_type, i.department, i.brand,
                     w.name AS warehouse_name
              FROM items i
              LEFT JOIN warehouses w ON i.warehouse_id = w.id
@@ -76,7 +77,6 @@ app.get("/api/items", authenticateToken, async (req, res) => {
     }
 });
 
-// ✅ FIX #2: GET SINGLE ITEM (para sa editItem)
 app.get("/api/items/:id", authenticateToken, async (req, res) => {
     try {
         const id = parseInt(req.params.id);
@@ -84,6 +84,7 @@ app.get("/api/items/:id", authenticateToken, async (req, res) => {
             `SELECT i.id, i.code, i.name, i.category, i.quantity,
                     i.location, i.condition_status AS \`condition\`,
                     i.unit, i.reorder_level, i.warehouse_id,
+                    i.item_type, i.department, i.brand,
                     w.name AS warehouse_name
              FROM items i
              LEFT JOIN warehouses w ON i.warehouse_id = w.id
@@ -103,7 +104,7 @@ app.get("/api/items/:id", authenticateToken, async (req, res) => {
 
 app.post("/api/items", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
     try {
-        const { code, name, category, quantity, location, condition, unit, reorder_level, warehouse_id } = req.body;
+        const { code, name, category, quantity, location, condition, unit, reorder_level, warehouse_id, item_type, department, brand } = req.body;
         if (!code || !name || !category || quantity === undefined || !condition) {
             return res.status(400).json({ success: false, message: "⚠️ Missing required fields" });
         }
@@ -112,9 +113,9 @@ app.post("/api/items", authenticateToken, authorizeRoles("Admin"), async (req, r
             return res.status(409).json({ success: false, message: `❌ Unique Code "${code}" already exists!` });
         }
         await promisePool.query(
-            `INSERT INTO items (code, name, category, quantity, location, condition_status, unit, reorder_level, warehouse_id) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [code.trim(), name.trim(), category, parseInt(quantity), location || "", condition, unit || "pcs", reorder_level || 5, warehouse_id || null]
+            `INSERT INTO items (code, name, category, quantity, location, condition_status, unit, reorder_level, warehouse_id, item_type, department, brand) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [code.trim(), name.trim(), category, parseInt(quantity), location || "", condition, unit || "pcs", reorder_level || 5, warehouse_id || null, item_type || "Tools", department || "Construction", brand || ""]
         );
         res.status(201).json({ success: true, message: `✅ "${name}" added successfully!` });
     } catch (error) {
@@ -125,10 +126,11 @@ app.post("/api/items", authenticateToken, authorizeRoles("Admin"), async (req, r
 app.put("/api/items/:id", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
     try {
         const id = parseInt(req.params.id);
-        const { code, name, category, quantity, location, condition, unit, reorder_level, warehouse_id } = req.body;
+        const { code, name, category, quantity, location, condition, unit, reorder_level, warehouse_id, item_type, department, brand } = req.body;
+        
         await promisePool.query(
-            `UPDATE items SET code = ?, name = ?, category = ?, quantity = ?, location = ?, condition_status = ?, unit = ?, reorder_level = ?, warehouse_id = ? WHERE id = ?`,
-            [code.trim(), name.trim(), category, parseInt(quantity), location || "", condition, unit || "pcs", reorder_level || 5, warehouse_id || null, id]
+            `UPDATE items SET code = ?, name = ?, category = ?, quantity = ?, location = ?, condition_status = ?, unit = ?, reorder_level = ?, warehouse_id = ?, item_type = ?, department = ?, brand = ? WHERE id = ?`,
+            [code.trim(), name.trim(), category, parseInt(quantity), location || "", condition, unit || "pcs", reorder_level || 5, warehouse_id || null, item_type || "Tools", department || "Construction", brand || "", id]
         );
         res.json({ success: true, message: `✅ "${name}" updated successfully!` });
     } catch (error) {
@@ -326,7 +328,6 @@ app.put("/api/requests/:id/reject", authenticateToken, authorizeRoles("Admin"), 
     }
 });
 
-// ✅ FIX #4: Stock check + status validation sa release
 app.put("/api/requests/:id/release", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
     try {
         const { released_to } = req.body;
@@ -369,7 +370,6 @@ app.put("/api/requests/:id/release", authenticateToken, authorizeRoles("Admin"),
 });
 
 // ===== AUTH & USERS =====
-// ✅ FIX #1: Admin-only register (except first user)
 app.post("/api/auth/register", async (req, res) => {
     try {
         const { username, email, password, full_name } = req.body;
@@ -379,15 +379,12 @@ app.post("/api/auth/register", async (req, res) => {
             return res.status(400).json({ success: false, message: "⚠️ Missing required fields." });
         }
 
-        // Check kung first user (walang laman ang users table)
         const [existing] = await promisePool.query("SELECT COUNT(*) AS count FROM users");
         const isFirstUser = existing[0].count === 0;
 
         if (isFirstUser) {
-            // First user → force Admin
             role = "Admin";
         } else {
-            // Kailangan Admin token
             const authHeader = req.headers["authorization"];
             const token = authHeader && authHeader.split(" ")[1];
 
@@ -447,11 +444,10 @@ app.get("/api/users", authenticateToken, authorizeRoles("Admin"), async (req, re
     }
 });
 
-// ✅ NEW: CHANGE PASSWORD ROUTE
 app.put("/api/auth/change-password", authenticateToken, async (req, res) => {
     try {
         const { currentPassword, newPassword } = req.body;
-        const userId = req.user.id; // Galing ito sa JWT token
+        const userId = req.user.id; 
 
         if (!currentPassword || !newPassword) {
             return res.status(400).json({ success: false, message: "⚠️ Please fill in all fields." });
@@ -461,19 +457,16 @@ app.put("/api/auth/change-password", authenticateToken, async (req, res) => {
             return res.status(400).json({ success: false, message: "⚠️ New password must be at least 6 characters." });
         }
 
-        // 1. Kunin ang current hashed password sa DB
         const [users] = await promisePool.query("SELECT password FROM users WHERE id = ?", [userId]);
         if (users.length === 0) {
             return res.status(404).json({ success: false, message: "❌ User not found." });
         }
 
-        // 2. I-check kung tama ang current password
         const isMatch = await bcrypt.compare(currentPassword, users[0].password);
         if (!isMatch) {
             return res.status(401).json({ success: false, message: "❌ Current password is incorrect." });
         }
 
-        // 3. I-hash ang bagong password at i-save
         const hashedNewPassword = await bcrypt.hash(newPassword, 10);
         await promisePool.query("UPDATE users SET password = ? WHERE id = ?", [hashedNewPassword, userId]);
 
@@ -483,7 +476,6 @@ app.put("/api/auth/change-password", authenticateToken, async (req, res) => {
     }
 });
 
-// ✅ BONUS: Update user role (para sa Add User feature / role change)
 app.put("/api/users/:id", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
     try {
         const id = parseInt(req.params.id);
@@ -493,7 +485,6 @@ app.put("/api/users/:id", authenticateToken, authorizeRoles("Admin"), async (req
             return res.status(400).json({ success: false, message: "❌ Invalid role." });
         }
 
-        // Bawal i-demote ang sarili
         if (id === req.user.id && role !== "Admin") {
             return res.status(400).json({ success: false, message: "❌ Cannot change your own role." });
         }
