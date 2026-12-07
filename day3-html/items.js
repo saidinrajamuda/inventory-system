@@ -1,8 +1,11 @@
-// ===== ITEM LIST - FIXED VERSION =====
+// ===== ITEM LIST - FIXED VERSION (With Pagination) =====
 const API_URL = `${window.API_BASE_URL}/api/items`;
 const API_WAREHOUSES = `${window.API_BASE_URL}/api/warehouses`;
 
 let allItems = []; 
+let filteredItemsGlobal = []; 
+let currentPage = 1;
+const itemsPerPage = 10;
 
 // ===== LOAD ITEMS =====
 async function loadItems() {
@@ -19,7 +22,8 @@ async function loadItems() {
 
         if (result.success) {
             allItems = result.data;
-            renderTable(allItems);
+            filteredItemsGlobal = allItems; 
+            renderTable(); 
         } else {
             tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;color:red;">⚠️ ${result.message}</td></tr>`;
         }
@@ -52,15 +56,29 @@ async function loadWarehousesForFilter() {
 }
 
 // ===== RENDER TABLE =====
-function renderTable(items) {
+function renderTable() {
     const tbody = document.getElementById("itemsTableBody");
+    const items = filteredItemsGlobal;
 
     if (!items || items.length === 0) {
         tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:20px;">📭 No items found.</td></tr>`;
+        document.getElementById("paginationInfo").textContent = "Showing 0 of 0 items";
+        document.getElementById("prevBtn").disabled = true;
+        document.getElementById("nextBtn").disabled = true;
         return;
     }
 
-    tbody.innerHTML = items.map(item => {
+    const totalItems = items.length;
+    const totalPages = Math.ceil(totalItems / itemsPerPage);
+    
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
+    const paginatedItems = items.slice(startIndex, endIndex);
+
+    tbody.innerHTML = paginatedItems.map(item => {
         let qtyColor = "#333";
         let qtyBg = "transparent";
         let statusLabel = "";
@@ -99,42 +117,53 @@ function renderTable(items) {
         </tr>
         `;
     }).join(""); 
+
+    document.getElementById("paginationInfo").textContent = `Showing ${startIndex + 1} to ${endIndex} of ${totalItems} items`;
+    document.getElementById("prevBtn").disabled = (currentPage === 1);
+    document.getElementById("nextBtn").disabled = (currentPage === totalPages);
 }
 
-// ===== FILTER (Kumpleto na Category, Type, Dept) =====
+function changePage(direction) {
+    currentPage += direction;
+    renderTable();
+}
+
+// ===== FILTER =====
 function filterItems() {
+    currentPage = 1; 
+    
     const searchQuery = document.getElementById("searchItem").value.toLowerCase();
     const selectedSiteId = document.getElementById("filterSite").value;
     const selectedCategory = document.getElementById("filterCategory").value;
     const selectedType = document.getElementById("filterType").value;
     const selectedDept = document.getElementById("filterDept").value;
     
-    let filteredItems = allItems;
+    filteredItemsGlobal = allItems;
 
     if (selectedSiteId !== "All") {
-        filteredItems = filteredItems.filter(item => item.warehouse_id == selectedSiteId);
+        filteredItemsGlobal = filteredItemsGlobal.filter(item => item.warehouse_id == selectedSiteId);
     }
 
     if (selectedCategory !== "All") {
-        filteredItems = filteredItems.filter(item => item.category === selectedCategory);
+        filteredItemsGlobal = filteredItemsGlobal.filter(item => item.category === selectedCategory);
     }
 
     if (selectedType !== "All") {
-        filteredItems = filteredItems.filter(item => item.item_type === selectedType);
+        filteredItemsGlobal = filteredItemsGlobal.filter(item => item.item_type === selectedType);
     }
 
     if (selectedDept !== "All") {
-        filteredItems = filteredItems.filter(item => item.department === selectedDept);
+        filteredItemsGlobal = filteredItemsGlobal.filter(item => item.department === selectedDept);
     }
 
     if (searchQuery.trim() !== "") {
-        filteredItems = filteredItems.filter(item => 
+        filteredItemsGlobal = filteredItemsGlobal.filter(item => 
             item.name.toLowerCase().includes(searchQuery) || 
             item.code.toLowerCase().includes(searchQuery)
         );
     }
 
-    renderTable(filteredItems);
+    renderTable(); 
 }
 
 // ===== SHOW QR =====
@@ -173,8 +202,8 @@ async function showBarcode(id) {
 
 // ===== PRINT =====
 function printItemList() {
-    const rows = document.querySelectorAll("#itemsTableBody tr");
-    if (rows.length === 0 || rows[0].innerText.includes("No items")) {
+    const itemsToPrint = filteredItemsGlobal;
+    if (itemsToPrint.length === 0) {
         alert("⚠️ No data to print.");
         return;
     }
@@ -185,19 +214,16 @@ function printItemList() {
     const printWindow = window.open('', '_blank');
     let tableHTML = "";
     
-    rows.forEach((row, index) => {
-        const cells = row.querySelectorAll("td");
-        if (cells.length >= 9) { 
-            tableHTML += `
-                <tr>
-                    <td style="text-align: center;">${index + 1}</td>
-                    <td>${cells[1].innerText}</td>
-                    <td>${cells[2].innerText}</td>
-                    <td>${cells[3].innerText}</td>
-                    <td>${cells[7].innerText}</td>
-                </tr>
-            `;
-        }
+    itemsToPrint.forEach((item, index) => {
+        tableHTML += `
+            <tr>
+                <td style="text-align: center;">${index + 1}</td>
+                <td>${item.code}</td>
+                <td>${item.name}</td>
+                <td>${item.category}</td>
+                <td>${item.quantity} ${item.unit || ''}</td>
+            </tr>
+        `;
     });
 
     printWindow.document.write(`
