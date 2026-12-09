@@ -536,17 +536,14 @@ app.post("/api/movements", authenticateToken, authorizeRoles("Admin", "Personnel
             return res.status(400).json({ success: false, message: "Missing fields" });
         }
 
-        // 1. I-save ang movement
         await promisePool.query(
             `INSERT INTO stock_movements (item_id, movement_type, quantity, reference, remarks, recorded_by) VALUES (?, ?, ?, ?, ?, ?)`,
             [item_id, movement_type, parseInt(quantity), reference, remarks, recorded_by]
         );
 
-        // 2. I-update ang stock ng item
         let qtyChange = movement_type === "IN" ? quantity : -quantity;
         await promisePool.query(`UPDATE items SET quantity = quantity + ? WHERE id = ?`, [qtyChange, item_id]);
 
-        // 3. Update condition based sa bagong qty
         const [item] = await promisePool.query(`SELECT quantity, reorder_level FROM items WHERE id = ?`, [item_id]);
         const newQty = item[0].quantity;
         const newCondition = newQty === 0 ? "Out of Stock" : (newQty <= item[0].reorder_level ? "Low Stock" : "Available");
