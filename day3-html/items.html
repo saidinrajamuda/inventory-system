@@ -51,13 +51,13 @@
                         <div>
                             <select id="filterCategory" onchange="filterItems()" style="padding: 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px;">
                                 <option value="All">📑 All Categories</option>
-                                <option value="Equipment - Office">Equipment - Office</option>
-                                <option value="Equipment - Site">Equipment - Site</option>
+                                <option value="Equipment- Office">Equipment - Office</option>
+                                <option value="Equipment- Site">Equipment - Site</option>
                                 <option value="Tools - Hand Tools">Tools - Hand Tools</option>
                                 <option value="Tools - Power Tools">Tools - Power Tools</option>
                                 <option value="Machinery">Machinery</option>
                                 <option value="Materials">Materials</option>
-                                <option value="PPE (Personal Protective Equipment)">PPE</option>
+                                <option value="PPE">PPE</option>
                                 <option value="Furniture & Fixtures">Furniture & Fixtures</option>
                                 <option value="Vehicle">Vehicle</option>
                             </select>
@@ -72,7 +72,7 @@
                         </div>
                         <div>
                             <select id="filterDept" onchange="filterItems()" style="padding: 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px;">
-                                <option value="All">🏢 All Depts</option>
+                                <option value="All">🏢 All Classifications</option>
                                 <option value="Construction">Construction</option>
                                 <option value="Office">Office</option>
                             </select>
@@ -96,7 +96,7 @@
                                 <th>Type</th>
                                 <th>Classification</th>
                                 <th>Price</th>
-                                <th>Total Value</th> <!-- BAGONG DAGDAG -->
+                                <th>Total Value</th>
                                 <th>Qty</th>
                                 <th>Condition</th>
                                 <th>Actions</th>
@@ -163,7 +163,7 @@
                 titleCell.font = { size: 14, bold: true };
                 titleCell.alignment = { horizontal: 'center' };
 
-                const headerRow = worksheet.addRow(['ID', 'Unique Code', 'Item Name', 'Category', 'Brand', 'Type', 'Dept', 'Price', 'Total Value', 'Qty', 'Condition', 'Site']);
+                const headerRow = worksheet.addRow(['ID', 'Unique Code', 'Item Name', 'Category', 'Brand', 'Type', 'Classification', 'Price', 'Total Value', 'Qty', 'Condition', 'Site']);
                 headerRow.font = { bold: true };
                 headerRow.eachCell((cell) => {
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD3D3D3' } };
