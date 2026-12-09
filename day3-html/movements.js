@@ -25,14 +25,30 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        const type = document.getElementById("movType").value;
+        const expected = document.getElementById("movExpected").value;
+        const actual = document.getElementById("movActual").value;
+
+        // Validation: Kapag IN, dapat may Expected Date man lang
+        if (type === "IN" && !expected && !actual) {
+            alert("⚠️ For Incoming, please set an Expected Date.");
+            return;
+        }
+
+        // Warning: Kung IN pero walang Actual Date, ibig sabihin pending pa lang
+        if (type === "IN" && !actual) {
+            const confirmMsg = `This is an INCOMING order expected on ${expected}.\n\nNo stock will be added until the Actual Date is set (when it arrives).\n\nProceed?`;
+            if (!confirm(confirmMsg)) return;
+        }
+
         const data = {
             item_id: selectedItem.id,
-            movement_type: document.getElementById("movType").value,
+            movement_type: type,
             quantity: parseInt(document.getElementById("movQty").value),
             reference: document.getElementById("movRef").value,
             remarks: document.getElementById("movRemarks").value,
-            expected_date: document.getElementById("movExpected").value || null,
-            actual_date: document.getElementById("movActual").value || null
+            expected_date: expected || null,
+            actual_date: actual || null
         };
 
         try {
@@ -97,12 +113,23 @@ async function loadMovements() {
             const typeBg = m.movement_type === "IN" ? "#e8f5e9" : "#ffebee";
             const typeLabel = m.movement_type === "IN" ? "📥 IN" : "📤 OUT";
 
+            // Status badge logic
+            let statusLabel = "";
+            if (m.movement_type === "IN") {
+                if (m.actual_date) {
+                    statusLabel = `<span style="font-size:11px;color:#27ae60;">✅ Received</span>`;
+                } else {
+                    statusLabel = `<span style="font-size:11px;color:#f39c12;">⏳ Pending Arrival</span>`;
+                }
+            }
+
             return `
                 <tr>
                     <td style="font-size:12px; color:#666;">${recordedDate}</td>
                     <td style="font-size:12px;">
                         <strong style="color:#1976d2;">Exp: ${expectedStr}</strong><br>
-                        <strong style="color:#2e7d32;">Act: ${actualStr}</strong>
+                        <strong style="color:#2e7d32;">Act: ${actualStr}</strong><br>
+                        ${statusLabel}
                     </td>
                     <td><strong>${m.code}</strong><br><small>${m.item_name}</small></td>
                     <td><span style="padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;color:${typeColor};background:${typeBg};">${typeLabel}</span></td>

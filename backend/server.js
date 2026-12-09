@@ -542,20 +542,29 @@ app.post("/api/movements", authenticateToken, authorizeRoles("Admin", "Personnel
             [item_id, movement_type, parseInt(quantity), reference, remarks, recorded_by, expected_date || null, actual_date || null]
         );
 
-        let qtyChange = movement_type === "IN" ? quantity : -quantity;
-        await promisePool.query(`UPDATE items SET quantity = quantity + ? WHERE id = ?`, [qtyChange, item_id]);
+        // 🔥 LOGIC: Idagdag lang sa stock kung may actual_date na
+        let shouldUpdateStock = false;
+        if (movement_type === "OUT") {
+            shouldUpdateStock = true;
+        } else if (movement_type === "IN" && actual_date) {
+            shouldUpdateStock = true;
+        }
 
-        const [item] = await promisePool.query(`SELECT quantity, reorder_level FROM items WHERE id = ?`, [item_id]);
-        const newQty = item[0].quantity;
-        const newCondition = newQty === 0 ? "Out of Stock" : (newQty <= item[0].reorder_level ? "Low Stock" : "Available");
-        await promisePool.query(`UPDATE items SET condition_status = ? WHERE id = ?`, [newCondition, item_id]);
+        if (shouldUpdateStock) {
+            let qtyChange = movement_type === "IN" ? quantity : -quantity;
+            await promisePool.query(`UPDATE items SET quantity = quantity + ? WHERE id = ?`, [qtyChange, item_id]);
+
+            const [item] = await promisePool.query(`SELECT quantity, reorder_level FROM items WHERE id = ?`, [item_id]);
+            const newQty = item[0].quantity;
+            const newCondition = newQty === 0 ? "Out of Stock" : (newQty <= item[0].reorder_level ? "Low Stock" : "Available");
+            await promisePool.query(`UPDATE items SET condition_status = ? WHERE id = ?`, [newCondition, item_id]);
+        }
 
         res.status(201).json({ success: true, message: "Stock movement recorded!" });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }
 });
-
 // ===== START SERVER =====
 async function startServer() {
     const connected = await testConnection();
