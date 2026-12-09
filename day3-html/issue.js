@@ -176,15 +176,32 @@ async function approveRequest(id, item_id, req_quantity) {
     }
 }
 
-// ===== REJECT =====
+// ===== REJECT (May Note na) =====
 async function rejectRequest(id) {
-    if (!confirm("Reject this request?")) return;
+    // 1. Mag-prompt muna para sa note
+    const reason = prompt("Reason for rejection (e.g., 'Out of stock', 'Not approved by manager'):");
+    
+    // 2. Kung clinick ang Cancel o walang nilagay, itigil
+    if (!reason) return;
+
     try {
-        const res = await fetch(`${API_REQUESTS}/${id}/reject`, { method: "PUT", headers: authHeaders() });
+        // 3. I-send sa backend yung note kasama ng reject status
+        const res = await fetch(`${API_REQUESTS}/${id}/reject`, {
+            method: "PUT",
+            headers: authHeaders(),
+            body: JSON.stringify({ reason: reason }) // <-- Ipinapasa ang reason
+        });
+        
         const result = await res.json();
-        alert(result.success ? "✅ " + result.message : "⚠️ " + result.message);
-        loadRequests();
+        
+        if (result.success) {
+            alert("✅ " + result.message);
+            loadRequests(); // I-refresh ang table
+        } else {
+            alert("⚠️ " + result.message);
+        }
     } catch (error) {
+        console.error("Reject error:", error);
         alert("❌ Cannot connect to server.");
     }
 }

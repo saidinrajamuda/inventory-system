@@ -315,13 +315,19 @@ app.put("/api/requests/:id/approve", authenticateToken, authorizeRoles("Admin"),
 
 app.put("/api/requests/:id/reject", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
     try {
+        const { reason } = req.body; // <-- Kunin ang reason mula sa frontend
         const [rows] = await promisePool.query("SELECT status FROM requests WHERE id = ?", [req.params.id]);
         if (rows.length === 0) return res.status(404).json({ success: false, message: "Request not found" });
         if (rows[0].status !== "Pending") {
             return res.status(400).json({ success: false, message: `❌ Cannot reject. Status is "${rows[0].status}".` });
         }
 
-        await promisePool.query("UPDATE requests SET status = 'Rejected', approved_by = ? WHERE id = ?", [req.user.username, req.params.id]);
+        // I-save ang reason sa notes
+        await promisePool.query(
+            "UPDATE requests SET status = 'Rejected', approved_by = ?, notes = CONCAT(IFNULL(notes, ''), ' | REJECTED: ', ?) WHERE id = ?", 
+            [req.user.username, reason || "No reason provided", req.params.id]
+        );
+        
         res.json({ success: true, message: "Request rejected." });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
