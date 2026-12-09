@@ -25,11 +25,11 @@ async function loadItems() {
             filteredItemsGlobal = allItems; 
             renderTable(); 
         } else {
-            tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:20px;color:red;">⚠️ ${result.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:20px;color:red;">⚠️ ${result.message}</td></tr>`;
         }
     } catch (error) {
         console.error("Error:", error);
-        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:20px;color:red;">⚠️ Cannot connect to server</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:20px;color:red;">⚠️ Cannot connect to server</td></tr>`;
     }
 }
 
@@ -61,7 +61,7 @@ function renderTable() {
     const items = filteredItemsGlobal;
 
     if (!items || items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:20px;">📭 No items found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:20px;">📭 No items found.</td></tr>`;
         document.getElementById("paginationInfo").textContent = "Showing 0 of 0 items";
         document.getElementById("prevBtn").disabled = true;
         document.getElementById("nextBtn").disabled = true;
@@ -126,7 +126,7 @@ function renderTable() {
         `;
     }).join(""); 
 
-    // 🔥 COMPUTE GRAND TOTAL (Dito natin inilagay para gumana)
+    // COMPUTE GRAND TOTAL
     const grandTotal = items.reduce((sum, item) => {
         const qty = parseFloat(item.quantity) || 0;
         const prc = parseFloat(item.unit_price) || 0;
@@ -220,7 +220,7 @@ async function showBarcode(id) {
     }
 }
 
-// ===== PRINT =====
+// ===== PRINT (BAGONG AYOS) =====
 function printItemList() {
     const itemsToPrint = filteredItemsGlobal;
     if (itemsToPrint.length === 0) {
@@ -235,6 +235,9 @@ function printItemList() {
     let tableHTML = "";
     
     itemsToPrint.forEach((item, index) => {
+        const price = parseFloat(item.unit_price) || 0;
+        const totalValue = (item.quantity * price).toFixed(2);
+        
         tableHTML += `
             <tr>
                 <td style="text-align: center;">${index + 1}</td>
@@ -242,7 +245,8 @@ function printItemList() {
                 <td>${item.name}</td>
                 <td>${item.category}</td>
                 <td>${item.quantity} ${item.unit || ''}</td>
-                <td>₱${(item.unit_price || 0).toFixed(2)}</td>
+                <td>₱${price.toFixed(2)}</td>
+                <td>₱${totalValue}</td>
             </tr>
         `;
     });
@@ -281,11 +285,12 @@ function printItemList() {
                 <thead>
                     <tr>
                         <th style="width: 5%; text-align: center;">NO.</th>
-                        <th style="width: 20%;">PRODUCT CODE</th>
+                        <th style="width: 15%;">PRODUCT CODE</th>
                         <th style="width: 25%;">NAME / DESCRIPTION</th>
-                        <th style="width: 20%;">CLASSIFICATION</th>
-                        <th style="width: 15%;">QTY</th>
+                        <th style="width: 15%;">CLASSIFICATION</th>
+                        <th style="width: 10%;">QTY</th>
                         <th style="width: 15%;">UNIT PRICE</th>
+                        <th style="width: 15%;">TOTAL VALUE</th>
                     </tr>
                 </thead>
                 <tbody>${tableHTML}</tbody>
