@@ -1,330 +1,223 @@
-// ===== ITEM LIST - FIXED VERSION (With Pagination) =====
-const API_URL = `${window.API_BASE_URL}/api/items`;
-const API_WAREHOUSES = `${window.API_BASE_URL}/api/warehouses`;
+// ===== ISSUE / RELEASE - CLEAN & WORKING =====
+const API_ITEMS = `${window.API_BASE_URL}/api/items`;
+const API_REQUESTS = `${window.API_BASE_URL}/api/requests`;
 
-let allItems = []; 
-let filteredItemsGlobal = []; 
-let currentPage = 1;
-const itemsPerPage = 10;
-
-async function loadItems() {
-    const tbody = document.getElementById("itemsTableBody");
-    
-    if (!getToken()) {
-        window.location.href = "login.html";
-        return;
-    }
-
+// ===== LOAD ITEMS DROPDOWN =====
+async function loadItemsDropdown() {
     try {
-        const response = await fetch(API_URL, { headers: authHeaders() });
-        const result = await response.json();
+        const res = await fetch(API_ITEMS, { headers: authHeaders() });
+        const result = await res.json();
+        if (!result.success) return;
 
-        if (result.success) {
-            allItems = result.data;
-            filteredItemsGlobal = allItems; 
-            renderTable(); 
-        } else {
-            tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:20px;color:red;">⚠️ ${result.message}</td></tr>`;
-        }
-    } catch (error) {
-        console.error("Error:", error);
-        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:20px;color:red;">⚠️ Cannot connect to server</td></tr>`;
-    }
-}
-
-async function loadWarehousesForFilter() {
-    try {
-        const response = await fetch(API_WAREHOUSES, { headers: authHeaders() });
-        const result = await response.json();
-
-        if (result.success) {
-            const select = document.getElementById("filterSite");
-            select.innerHTML = '<option value="All">🌐 All Sites</option>';
-            
-            result.data.forEach(w => {
-                const opt = document.createElement("option");
-                opt.value = w.id; 
-                opt.textContent = w.name; 
-                select.appendChild(opt);
-            });
-        }
-    } catch (error) {
-        console.error("Error loading warehouses:", error);
-    }
-}
-
-function renderTable() {
-    const tbody = document.getElementById("itemsTableBody");
-    const items = filteredItemsGlobal;
-
-    if (!items || items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:20px;">📭 No items found.</td></tr>`;
-        document.getElementById("paginationInfo").textContent = "Showing 0 of 0 items";
-        document.getElementById("prevBtn").disabled = true;
-        document.getElementById("nextBtn").disabled = true;
-        document.getElementById("grandTotalValue").textContent = "₱0.00";
-        return;
-    }
-
-    const totalItems = items.length;
-    const totalPages = Math.ceil(totalItems / itemsPerPage);
-    
-    if (currentPage > totalPages) currentPage = totalPages;
-    if (currentPage < 1) currentPage = 1;
-
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
-    const paginatedItems = items.slice(startIndex, endIndex);
-
-    tbody.innerHTML = paginatedItems.map(item => {
-        let qtyColor = "#333";
-        let qtyBg = "transparent";
-        let statusLabel = "";
-
-        if (item.quantity === 0) {
-            qtyColor = "#c62828";
-            qtyBg = "#ffebee";
-            statusLabel = " (Out)";
-        } else if (item.quantity <= item.reorder_level) {
-            qtyColor = "#d35400";
-            qtyBg = "#fff3e0";
-            statusLabel = " (Low)";
-        }
-
-        const brandDisplay = item.brand || "-";
-        const typeDisplay = item.item_type || "-";
-        const deptDisplay = item.department || "-";
+        const select = document.getElementById("reqItem");
+        select.innerHTML = '<option value="">-- Select Item --</option>';
         
-        // COMPUTE PRICE & TOTAL VALUE
-        const price = parseFloat(item.unit_price) || 0;
-        const priceDisplay = price > 0 ? `₱${price.toLocaleString('en-US', {minimumFractionDigits: 2})}` : "-";
-        const totalValue = (item.quantity * price).toLocaleString('en-US', {minimumFractionDigits: 2});
-
-        return `
-        <tr>
-            <td data-label="ID">${item.id}</td>
-            <td data-label="Code">${item.code}</td>
-            <td data-label="Name">${item.name}</td>
-            <td data-label="Category">${item.category}</td>
-            <td data-label="Brand">${brandDisplay}</td>
-            <td data-label="Type">${typeDisplay}</td>
-            <td data-label="Dept">${deptDisplay}</td>
-            <td data-label="Price">${priceDisplay}</td>
-            <td data-label="Total Value" style="font-weight: bold; color: #2e7d32;">₱${totalValue}</td>
-            <td data-label="Qty" style="color: ${qtyColor}; font-weight: bold; background: ${qtyBg};">
-                ${item.quantity} ${item.unit || ''} ${statusLabel}
-            </td>
-            <td data-label="Condition">${item.condition}</td>
-            <td data-label="Actions">
-                <button onclick="showQRCode('${item.id}')" style="background-color: #27ae60; color: white; padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; margin-right: 2px;">QR</button>
-                <button onclick="showBarcode('${item.id}')" style="background-color: #8e44ad; color: white; padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer;">Barcode</button>
-            </td>
-        </tr>
-        `;
-    }).join(""); 
-
-    // Compute Grand Total (all filtered items, not just current page)
-    const grandTotal = items.reduce((sum, item) => sum + (item.quantity * (parseFloat(item.unit_price) || 0)), 0);
-    document.getElementById("grandTotalValue").textContent = `₱${grandTotal.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
-
-    document.getElementById("paginationInfo").textContent = `Showing ${startIndex + 1} to ${endIndex} of ${totalItems} items`;
-    document.getElementById("prevBtn").disabled = (currentPage === 1);
-    document.getElementById("nextBtn").disabled = (currentPage === totalPages);
-}
-
-function changePage(direction) {
-    currentPage += direction;
-    renderTable();
-}
-
-function filterItems() {
-    currentPage = 1; 
-    
-    const searchQuery = document.getElementById("searchItem").value.toLowerCase();
-    const selectedSiteId = document.getElementById("filterSite").value;
-    const selectedCategory = document.getElementById("filterCategory").value;
-    const selectedType = document.getElementById("filterType").value;
-    const selectedDept = document.getElementById("filterDept").value;
-    
-    filteredItemsGlobal = allItems;
-
-    if (selectedSiteId !== "All") {
-        filteredItemsGlobal = filteredItemsGlobal.filter(item => item.warehouse_id == selectedSiteId);
-    }
-
-    if (selectedCategory !== "All") {
-        filteredItemsGlobal = filteredItemsGlobal.filter(item => item.category === selectedCategory);
-    }
-
-    if (selectedType !== "All") {
-        filteredItemsGlobal = filteredItemsGlobal.filter(item => item.item_type === selectedType);
-    }
-
-    if (selectedDept !== "All") {
-        filteredItemsGlobal = filteredItemsGlobal.filter(item => item.department === selectedDept);
-    }
-
-    if (searchQuery.trim() !== "") {
-        filteredItemsGlobal = filteredItemsGlobal.filter(item => 
-            item.name.toLowerCase().includes(searchQuery) || 
-            item.code.toLowerCase().includes(searchQuery)
-        );
-    }
-
-    renderTable(); 
-}
-
-// ... (Iyong showQRCode, showBarcode, printItemList, INITIALIZE functions mo, i-keep mo lang)
-
-async function showQRCode(id) {
-    try {
-        const response = await fetch(`${API_URL}/${id}/qrcode`, { headers: authHeaders() });
-        const result = await response.json();
-        if (result.success) {
-            const { item, qrCode } = result.data;
-            let modal = document.createElement("div");
-            modal.style.cssText = `position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 9999;`;
-            modal.innerHTML = `<div style="background: white; padding: 30px; border-radius: 12px; text-align: center; max-width: 400px;"><h2>${item.name}</h2><img src="${qrCode}" style="width: 300px; height: 300px;" /><br><button onclick="this.closest('div[style*=fixed]').remove()" style="margin-top: 20px; padding: 10px 30px; background: #1e3a5f; color: white; border: none; border-radius: 6px; cursor: pointer;">Close</button></div>`;
-            document.body.appendChild(modal);
-        }
+        // 🔥 I-sort natin ang items base sa pangalan para madaling hanapin
+        const sortedItems = result.data.sort((a, b) => a.name.localeCompare(b.name));
+        
+        sortedItems.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.id;
+            // Idinagdag natin yung code at available qty para alam ng user
+            opt.textContent = `${item.code} — ${item.name} (${item.quantity} ${item.unit || 'pcs'} available)`;
+            select.appendChild(opt);
+        });
     } catch (error) {
-        console.error("QR error:", error);
+        console.error("Error loading items:", error);
     }
 }
 
-async function showBarcode(id) {
+// ===== LOAD REQUESTS =====
+async function loadRequests() {
+    const tbody = document.getElementById("requestsTableBody");
     try {
-        const response = await fetch(`${API_URL}/${id}/barcode`, { headers: authHeaders() });
-        const result = await response.json();
-        if (result.success) {
-            const { item, barcode } = result.data;
-            let modal = document.createElement("div");
-            modal.style.cssText = `position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 9999;`;
-            modal.innerHTML = `<div style="background: white; padding: 30px; border-radius: 12px; text-align: center; max-width: 500px;"><h2>${item.name}</h2><img src="${barcode}" style="max-width: 100%; height: auto;" /><br><button onclick="this.closest('div[style*=fixed]').remove()" style="margin-top: 20px; padding: 10px 30px; background: #8e44ad; color: white; border: none; border-radius: 6px; cursor: pointer;">Close</button></div>`;
-            document.body.appendChild(modal);
+        const res = await fetch(API_REQUESTS, { headers: authHeaders() });
+        const result = await res.json();
+
+        if (!result.success || result.data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:#999;">📭 No requests yet.</td></tr>`;
+            return;
         }
+
+        tbody.innerHTML = result.data.map(r => {
+            const date = new Date(r.created_at).toLocaleString();
+            const statusColors = {
+                "Pending": "#f39c12",
+                "Approved": "#3498db",
+                "Released": "#27ae60",
+                "Rejected": "#e74c3c"
+            };
+            const color = statusColors[r.status] || "#666";
+
+            let actions = "—";
+            if (r.status === "Pending" && isAdmin()) {
+                actions = `
+                    <button onclick="approveRequest(${r.id}, ${r.item_id}, ${r.quantity})" style="background:#27ae60;">Approve</button>
+                    <button onclick="rejectRequest(${r.id})" style="background:#e74c3c; margin-left: 5px;">Reject</button>
+                `;
+            } else if (r.status === "Approved" && isAdmin()) {
+                actions = `<button onclick="releaseRequest(${r.id})" style="background:#2980b9;">Release</button>`;
+            } else if (r.status === "Released" || r.status === "Rejected") {
+                actions = `<button onclick="deleteRequest(${r.id})" style="background:#e74c3c; font-size: 12px; padding: 6px 12px;">🗑️ Remove</button>`;
+            }
+
+            return `
+                <tr>
+                    <td style="font-size:13px;color:#666;">${date}</td>
+                    <td><strong>${r.code}</strong><br><small>${r.item_name}</small></td>
+                    <td>${r.quantity}</td>
+                    <td>${r.requested_by}</td>
+                    <td style="font-size:13px;">${r.purpose || "-"}<br><small>${r.project_site || ""}</small></td>
+                    <td><span style="padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;background:${color}22;color:${color};">${r.status}</span></td>
+                    <td>${actions}</td>
+                </tr>
+            `;
+        }).join("");
     } catch (error) {
-        console.error("Barcode error:", error);
+        console.error(error);
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:red;">⚠️ Cannot load requests</td></tr>`;
     }
 }
 
-function printItemList() {
-    const itemsToPrint = filteredItemsGlobal;
-    if (itemsToPrint.length === 0) {
-        alert("⚠️ No data to print.");
-        return;
-    }
-
-    const currentUser = getCurrentUser();
-    const preparedBy = currentUser && currentUser.full_name ? currentUser.full_name : "Authorized Personnel";
-
-    const printWindow = window.open('', '_blank');
-    let tableHTML = "";
-    
-    itemsToPrint.forEach((item, index) => {
-        const price = parseFloat(item.unit_price) || 0;
-        const totalValue = (item.quantity * price).toFixed(2);
-        tableHTML += `
-            <tr>
-                <td style="text-align: center;">${index + 1}</td>
-                <td>${item.code}</td>
-                <td>${item.name}</td>
-                <td>${item.category}</td>
-                <td>${item.quantity} ${item.unit || ''}</td>
-                <td>₱${price.toFixed(2)}</td>
-                <td>₱${totalValue}</td>
-            </tr>
-        `;
-    });
-
-    printWindow.document.write(`
-        <html>
-        <head>
-            <title>Inventory Master List - Compact II</title>
-            <style>
-                body { font-family: Arial, sans-serif; padding: 20px; color: #333; font-size: 12px; }
-                .header-image-container { text-align: center; margin-bottom: 20px; }
-                .letterhead { width: 100%; max-width: 400px; height: auto; }
-                .report-title { text-align: center; font-size: 18px; font-weight: bold; margin-top: 10px; margin-bottom: 5px; text-transform: uppercase; }
-                .report-date { text-align: center; font-size: 12px; margin-bottom: 20px; color: #555; }
-                table { width: 100%; border-collapse: collapse; margin-bottom: 30px; font-size: 12px; }
-                th { background-color: #1e3a5f; color: white; padding: 8px; border: 1px solid #000; text-align: left; }
-                td { padding: 6px 8px; border: 1px solid #000; }
-                .signatures { display: flex; justify-content: space-between; margin-top: 40px; page-break-inside: avoid; }
-                .signature-box { text-align: center; width: 250px; }
-                .signature-title { font-size: 11px; margin-bottom: 30px; }
-                .signature-line { border-bottom: 1px solid #000; margin-bottom: 5px; height: 20px; }
-                .signature-name { font-weight: bold; font-size: 12px; margin: 0; text-transform: uppercase; }
-                .signature-role { font-size: 11px; margin: 0; }
-                @media print { body { padding: 0; } .header-image-container { margin-bottom: 10px; } @page { margin: 15mm; } }
-            </style>
-        </head>
-        <body>
-            <div class="header-image-container">
-                <img src="sidebar-logo.png" class="letterhead" onerror="this.style.display='none'">
-            </div>
-            
-            <div class="report-title">INVENTORY MASTER LIST</div>
-            <div class="report-date">AS OF ${new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</div>
-            
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width: 5%; text-align: center;">NO.</th>
-                        <th style="width: 20%;">PRODUCT CODE</th>
-                        <th style="width: 25%;">NAME / DESCRIPTION</th>
-                        <th style="width: 20%;">CLASSIFICATION</th>
-                        <th style="width: 10%;">QTY</th>
-                        <th style="width: 10%;">UNIT PRICE</th>
-                        <th style="width: 10%;">TOTAL VALUE</th>
-                    </tr>
-                </thead>
-                <tbody>${tableHTML}</tbody>
-            </table>
-            
-            <div class="signatures">
-                <div class="signature-box">
-                    <p class="signature-title">Prepared by:</p>
-                    <div class="signature-line"></div>
-                    <p class="signature-name">${preparedBy}</p>
-                    <p class="signature-role">Inventory Staff</p>
-                </div>
-                <div class="signature-box">
-                    <p class="signature-title">Noted by:</p>
-                    <div class="signature-line"></div>
-                    <p class="signature-name">RAUL S. LLANO</p>
-                    <p class="signature-role">VP for Operations</p>
-                </div>
-            </div>
-
-            <div class="signatures" style="margin-top: 30px;">
-                <div class="signature-box">
-                    <p class="signature-title">Checked by:</p>
-                    <div class="signature-line"></div>
-                    <p class="signature-name">JAIME O. BUENBRAZO</p>
-                    <p class="signature-role">President</p>
-                </div>
-                <div class="signature-box">
-                    <p class="signature-title">Noted by:</p>
-                    <div class="signature-line"></div>
-                    <p class="signature-name">JEFFREY O. NACIONAL</p>
-                    <p class="signature-role">Treasurer</p>
-                </div>
-            </div>
-        </body>
-        </html>
-    `);
-    
-    printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
-}
-
+// ===== SUBMIT REQUEST =====
 document.addEventListener("DOMContentLoaded", () => {
     if (!isLoggedIn()) {
         window.location.href = "login.html";
         return;
     }
-    loadItems();
-    loadWarehousesForFilter();
+
+    loadItemsDropdown();
+    loadRequests();
+
+    const form = document.getElementById("requestForm");
+    if (form) {
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const data = {
+                item_id: parseInt(document.getElementById("reqItem").value),
+                quantity: parseInt(document.getElementById("reqQty").value),
+                purpose: document.getElementById("reqPurpose").value,
+                project_site: document.getElementById("reqSite").value,
+                requested_by: document.getElementById("reqBy").value,
+                notes: document.getElementById("reqNotes").value
+            };
+
+            if (!data.item_id || !data.quantity || !data.requested_by) {
+                alert("⚠️ Please fill all required fields");
+                return;
+            }
+
+            try {
+                const res = await fetch(API_REQUESTS, {
+                    method: "POST",
+                    headers: authHeaders(),
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                alert(result.message);
+                if (result.success) {
+                    form.reset();
+                    loadRequests();
+                    loadItemsDropdown();
+                }
+            } catch (err) {
+                alert("❌ Error submitting request");
+            }
+        });
+    }
 });
+
+// ===== APPROVE =====
+async function approveRequest(id, item_id, req_quantity) {
+    if (!confirm("Approve this request?")) return;
+    
+    try {
+        const itemRes = await fetch(`${API_ITEMS}/${item_id}`, { headers: authHeaders() });
+        const itemResult = await itemRes.json();
+
+        if (!itemResult.success) {
+            alert("⚠️ Cannot check item stock. Please try again.");
+            return;
+        }
+
+        const currentStock = itemResult.data.quantity;
+
+        if (currentStock < req_quantity) {
+            alert(`⚠️ Cannot approve. Insufficient stock!\n\nAvailable: ${currentStock}\nRequested: ${req_quantity}`);
+            return;
+        }
+
+        const res = await fetch(`${API_REQUESTS}/${id}/approve`, { method: "PUT", headers: authHeaders() });
+        const result = await res.json();
+        
+        alert(result.success ? "✅ " + result.message : "⚠️ " + result.message);
+        loadRequests();
+        loadItemsDropdown();
+
+    } catch (error) {
+        console.error("Approve error:", error);
+        alert("❌ Cannot connect to server.");
+    }
+}
+
+// ===== REJECT =====
+async function rejectRequest(id) {
+    if (!confirm("Reject this request?")) return;
+    try {
+        const res = await fetch(`${API_REQUESTS}/${id}/reject`, { method: "PUT", headers: authHeaders() });
+        const result = await res.json();
+        alert(result.success ? "✅ " + result.message : "⚠️ " + result.message);
+        loadRequests();
+    } catch (error) {
+        alert("❌ Cannot connect to server.");
+    }
+}
+
+// ===== RELEASE =====
+async function releaseRequest(id) {
+    const released_to = prompt("Released to (person/name):");
+    if (!released_to) return;
+
+    try {
+        const res = await fetch(`${API_REQUESTS}/${id}/release`, {
+            method: "PUT",
+            headers: authHeaders(),
+            body: JSON.stringify({ released_to })
+        });
+        const result = await res.json();
+        
+        if (result.success) {
+            alert("✅ " + result.message);
+            loadRequests();
+            loadItemsDropdown();
+        } else {
+            alert("⚠️ " + result.message);
+        }
+    } catch (error) {
+        console.error("Release error:", error);
+        alert("❌ Cannot connect to server.");
+    }
+}
+
+// ===== DELETE / REMOVE REQUEST =====
+async function deleteRequest(id) {
+    if (!confirm("Are you sure you want to remove this record from history?")) return;
+
+    try {
+        const res = await fetch(`${API_REQUESTS}/${id}`, {
+            method: "DELETE",
+            headers: authHeaders()
+        });
+        const result = await res.json();
+
+        if (result.success) {
+            alert("✅ Record removed.");
+            loadRequests();
+        } else {
+            alert("⚠️ " + result.message);
+        }
+    } catch (error) {
+        console.error("Delete error:", error);
+        alert("❌ Cannot connect to server.");
+    }
+}
