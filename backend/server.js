@@ -238,12 +238,14 @@ app.get("/api/verifications", authenticateToken, async (req, res) => {
 
 app.post("/api/verifications", authenticateToken, authorizeRoles("Admin", "Personnel"), async (req, res) => {
     try {
-        const { item_id, expected_qty, actual_qty, remarks, verified_by, photo_data } = req.body;
+        const { item_id, expected_qty, actual_qty, remarks, verified_by, photo_data, photo_data_2, photo_data_3, photo_data_4, photo_data_5 } = req.body;
         const status = (parseInt(expected_qty) === parseInt(actual_qty)) ? "Matched" : "Discrepancy";
 
         await promisePool.query(
-            `INSERT INTO verifications (item_id, expected_qty, actual_qty, status, remarks, verified_by, photo_data) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [item_id, parseInt(expected_qty), parseInt(actual_qty), status, remarks || "", verified_by || "Personnel", photo_data || null]
+            `INSERT INTO verifications (item_id, expected_qty, actual_qty, status, remarks, verified_by, photo_data, photo_data_2, photo_data_3, photo_data_4, photo_data_5) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [item_id, parseInt(expected_qty), parseInt(actual_qty), status, remarks || "", verified_by || "Personnel", 
+             photo_data || null, photo_data_2 || null, photo_data_3 || null, photo_data_4 || null, photo_data_5 || null]
         );
         res.status(201).json({ success: true, message: `✅ Record saved!`, data: { status } });
     } catch (error) {

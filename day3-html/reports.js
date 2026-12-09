@@ -1,5 +1,4 @@
 // ===== REPORTS - MULTI-TYPE VERSION =====
-
 const API_VERIFICATIONS = `${window.API_BASE_URL}/api/verifications`;
 const API_MOVEMENTS = `${window.API_BASE_URL}/api/movements`;
 const API_REQUESTS = `${window.API_BASE_URL}/api/requests`;
@@ -8,11 +7,8 @@ let allData = [];
 let filteredData = [];
 let currentType = "Verification";
 
-// ===== CHANGE REPORT TYPE =====
 function changeReportType() {
     currentType = document.getElementById("filterReportType").value;
-    
-    // I-adjust ang Title at Filter visibility
     const title = document.getElementById("reportTitle");
     const statusFilter = document.getElementById("statusFilterContainer");
     
@@ -27,76 +23,29 @@ function changeReportType() {
         statusFilter.style.display = "none";
     }
 
-    // I-load ang tamang data
     document.getElementById("reportsTableBody").innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;">Loading...</td></tr>`;
-    if (currentType === "Verification") {
-        loadVerifications();
-    } else if (currentType === "Movement") {
-        loadMovementsReport();
-    } else if (currentType === "Request") {
-        loadRequestsReport();
-    }
+    if (currentType === "Verification") loadVerifications();
+    else if (currentType === "Movement") loadMovementsReport();
+    else if (currentType === "Request") loadRequestsReport();
 }
 
-// ===== RENDER HEADERS =====
 function renderHeaders(type) {
     const thead = document.getElementById("dynamicThead");
     if (type === "Verification") {
-        thead.innerHTML = `
-            <tr>
-                <th>Date & Time</th>
-                <th>Item Code</th>
-                <th>Item Name</th>
-                <th>Brand</th>
-                <th>Location</th>
-                <th>Expected</th>
-                <th>Actual</th>
-                <th>Status</th>
-                <th>Verified By</th>
-                <th>Photo</th>
-            </tr>
-        `;
+        thead.innerHTML = `<tr><th>Date & Time</th><th>Item Code</th><th>Item Name</th><th>Brand</th><th>Location</th><th>Expected</th><th>Actual</th><th>Status</th><th>Verified By</th><th>Photo</th></tr>`;
     } else if (type === "Movement") {
-        thead.innerHTML = `
-            <tr>
-                <th>Date Recorded</th>
-                <th>Item Code</th>
-                <th>Item Name</th>
-                <th>Type</th>
-                <th>Qty</th>
-                <th>Reference</th>
-                <th>Expected Date</th>
-                <th>Actual Date</th>
-                <th>Recorded By</th>
-            </tr>
-        `;
+        thead.innerHTML = `<tr><th>Date Recorded</th><th>Item Code</th><th>Item Name</th><th>Type</th><th>Qty</th><th>Reference</th><th>Expected Date</th><th>Actual Date</th><th>Recorded By</th></tr>`;
     } else if (type === "Request") {
-        thead.innerHTML = `
-            <tr>
-                <th>Date</th>
-                <th>Item Code</th>
-                <th>Item Name</th>
-                <th>Qty</th>
-                <th>Requested By</th>
-                <th>Purpose/Site</th>
-                <th>Status</th>
-                <th>Processed By</th>
-            </tr>
-        `;
+        thead.innerHTML = `<tr><th>Date</th><th>Item Code</th><th>Item Name</th><th>Qty</th><th>Requested By</th><th>Purpose/Site</th><th>Status</th><th>Processed By</th></tr>`;
     }
 }
 
-// ===== LOAD DATA FUNCTIONS =====
 async function loadVerifications() {
     renderHeaders("Verification");
     try {
         const res = await fetch(API_VERIFICATIONS, { headers: authHeaders() });
         const result = await res.json();
-        if (result.success) {
-            allData = result.data;
-            filteredData = [...allData];
-            renderVerificationTable();
-        }
+        if (result.success) { allData = result.data; filteredData = [...allData]; renderVerificationTable(); }
     } catch (error) { console.error(error); }
 }
 
@@ -105,11 +54,7 @@ async function loadMovementsReport() {
     try {
         const res = await fetch(API_MOVEMENTS, { headers: authHeaders() });
         const result = await res.json();
-        if (result.success) {
-            allData = result.data;
-            filteredData = [...allData];
-            renderMovementTable();
-        }
+        if (result.success) { allData = result.data; filteredData = [...allData]; renderMovementTable(); }
     } catch (error) { console.error(error); }
 }
 
@@ -118,15 +63,10 @@ async function loadRequestsReport() {
     try {
         const res = await fetch(API_REQUESTS, { headers: authHeaders() });
         const result = await res.json();
-        if (result.success) {
-            allData = result.data;
-            filteredData = [...allData];
-            renderRequestTable();
-        }
+        if (result.success) { allData = result.data; filteredData = [...allData]; renderRequestTable(); }
     } catch (error) { console.error(error); }
 }
 
-// ===== RENDER TABLES =====
 function renderVerificationTable() {
     const tbody = document.getElementById("reportsTableBody");
     if (filteredData.length === 0) {
@@ -142,8 +82,16 @@ function renderVerificationTable() {
         const statusBg = v.status === "Matched" ? "#e8f5e9" : (v.status === "Resolved" ? "#e1f5fe" : "#ffebee");
         const statusIcon = v.status === "Matched" ? "✅" : (v.status === "Resolved" ? "🛠️" : "⚠️");
         
-        const photoBtn = v.photo_data 
-            ? `<button onclick="viewPhoto('${v.photo_data}')" style="background:#3498db; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">📸 View</button>` 
+        // 🔥 Pagsamahin lahat ng pictures
+        let photosArray = [];
+        if (v.photo_data) photosArray.push(v.photo_data);
+        if (v.photo_data_2) photosArray.push(v.photo_data_2);
+        if (v.photo_data_3) photosArray.push(v.photo_data_3);
+        if (v.photo_data_4) photosArray.push(v.photo_data_4);
+        if (v.photo_data_5) photosArray.push(v.photo_data_5);
+
+        const photoBtn = photosArray.length > 0
+            ? `<button onclick='viewPhotos(${JSON.stringify(photosArray)})' style="background:#3498db; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">📸 View (${photosArray.length})</button>` 
             : '—';
 
         return `
@@ -166,18 +114,13 @@ function renderVerificationTable() {
 
 function renderMovementTable() {
     const tbody = document.getElementById("reportsTableBody");
-    if (filteredData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:20px;">📭 No records found.</td></tr>`;
-        updateSummary();
-        return;
-    }
+    if (filteredData.length === 0) { tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:20px;">📭 No records found.</td></tr>`; updateSummary(); return; }
     tbody.innerHTML = filteredData.map(m => {
         const expStr = m.expected_date ? new Date(m.expected_date).toLocaleDateString() : "-";
         const actStr = m.actual_date ? new Date(m.actual_date).toLocaleDateString() : "-";
         const typeLabel = m.movement_type === "IN" ? "📥 IN" : "📤 OUT";
         const typeColor = m.movement_type === "IN" ? "#2e7d32" : "#c62828";
         const typeBg = m.movement_type === "IN" ? "#e8f5e9" : "#ffebee";
-        
         return `
             <tr>
                 <td>${new Date(m.created_at).toLocaleString()}</td>
@@ -197,16 +140,11 @@ function renderMovementTable() {
 
 function renderRequestTable() {
     const tbody = document.getElementById("reportsTableBody");
-    if (filteredData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:20px;">📭 No records found.</td></tr>`;
-        updateSummary();
-        return;
-    }
+    if (filteredData.length === 0) { tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:20px;">📭 No records found.</td></tr>`; updateSummary(); return; }
     tbody.innerHTML = filteredData.map(r => {
         const statusColor = r.status === "Pending" ? "#f39c12" : (r.status === "Approved" ? "#3498db" : "#27ae60");
         const statusBg = r.status === "Pending" ? "#fff3e0" : (r.status === "Approved" ? "#e3f2fd" : "#e8f5e9");
         const processedBy = r.released_by || r.approved_by || "-";
-        
         return `
             <tr>
                 <td>${new Date(r.created_at).toLocaleDateString()}</td>
@@ -223,14 +161,12 @@ function renderRequestTable() {
     updateSummary();
 }
 
-// ===== UPDATE SUMMARY =====
 function updateSummary() {
     const total = filteredData.length;
     document.getElementById("reportSummary").textContent = `Showing ${total} ${currentType} record(s)`;
     window.currentReportData = filteredData;
 }
 
-// ===== FILTERS & RESET =====
 function applyFilters() {
     const statusFilter = document.getElementById("filterStatus").value;
     const dateFrom = document.getElementById("filterDateFrom").value;
@@ -238,18 +174,9 @@ function applyFilters() {
 
     filteredData = allData.filter(v => {
         if (currentType === "Verification" && statusFilter !== "All" && v.status !== statusFilter) return false;
-
         const vDate = new Date(v.created_at);
-        if (dateFrom) {
-            const from = new Date(dateFrom);
-            from.setHours(0, 0, 0, 0);
-            if (vDate < from) return false;
-        }
-        if (dateTo) {
-            const to = new Date(dateTo);
-            to.setHours(23, 59, 59, 999);
-            if (vDate > to) return false;
-        }
+        if (dateFrom) { const from = new Date(dateFrom); from.setHours(0,0,0,0); if (vDate < from) return false; }
+        if (dateTo) { const to = new Date(dateTo); to.setHours(23,59,59,999); if (vDate > to) return false; }
         return true;
     });
 
@@ -268,7 +195,6 @@ function resetFilters() {
     else renderRequestTable();
 }
 
-// ===== EXPORT TO CSV =====
 function exportToCSV() {
     const data = window.currentReportData || [];
     if (data.length === 0) { alert("⚠️ No data to export."); return; }
@@ -297,7 +223,6 @@ function exportToCSV() {
     document.body.removeChild(link);
 }
 
-// ===== PRINT REPORT =====
 function printReport() {
     const data = window.currentReportData || [];
     if (data.length === 0) { alert("⚠️ No data to print."); return; }
@@ -306,7 +231,6 @@ function printReport() {
     const printedBy = currentUser && currentUser.full_name ? currentUser.full_name : "Authorized Personnel";
     const printWindow = window.open('', '_blank');
     
-    // Ito yung header na laging nasa print
     let printContent = `
         <html>
         <head>
@@ -339,7 +263,6 @@ function printReport() {
             <div class="report-title">${currentType} Report</div>
     `;
 
-    // Dynamic table content
     if (currentType === "Verification") {
         printContent += `
             <table>
@@ -386,19 +309,32 @@ function printReport() {
     setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
 }
 
-function viewPhoto(base64String) {
+// 🔥 BAGONG FUNCTION PARA SA MULTIPLE PHOTOS
+function viewPhotos(photos) {
     const modal = document.getElementById("photoModal");
-    const img = document.getElementById("modalImage");
-    img.src = base64String;
+    let container = document.getElementById("modalImageContainer");
+    
+    if (!container) {
+        container = document.createElement("div");
+        container.id = "modalImageContainer";
+        container.style.cssText = "display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 90%; max-height: 80vh; overflow-y: auto;";
+        modal.insertBefore(container, modal.querySelector("button"));
+    }
+    
+    container.innerHTML = photos.map(p => `<img src="${p}" style="max-width: 300px; max-height: 300px; object-fit: cover; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">`).join("");
     modal.style.display = "flex";
 }
+
+function viewPhoto(base64String) {
+    viewPhotos([base64String]);
+}
+
 function closePhoto() { document.getElementById("photoModal").style.display = "none"; }
 
-// ===== INITIALIZE =====
 document.addEventListener("DOMContentLoaded", () => {
     if (!isLoggedIn()) {
         window.location.href = "login.html";
         return;
     }
-    changeReportType(); // Default load Verification
+    changeReportType();
 });
