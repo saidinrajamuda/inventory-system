@@ -106,6 +106,9 @@ async function addItem(event) {
     const reorderLevel = parseInt(document.getElementById("reorderLevel").value) || 5;
     const warehouseId = document.getElementById("warehouse").value || null;
     const condition = document.getElementById("condition").value;
+    
+    // BAGONG DAGDAG
+    const unitPrice = parseFloat(document.getElementById("unitPrice").value) || 0.00;
 
     if (!name || !code || !category || !itemType || !department || isNaN(quantity) || !condition) {
         alert("⚠️ Please fill in all required fields!");
@@ -117,20 +120,19 @@ async function addItem(event) {
         item_type: itemType,
         department: department,
         reorder_level: reorderLevel,
-        warehouse_id: warehouseId
+        warehouse_id: warehouseId,
+        unit_price: unitPrice // <-- IDAGDAG ITO
     };
 
     try {
         let response;
         if (editingId !== null) {
-            // UPDATE
             response = await fetch(`${API_URL}/${editingId}`, {
                 method: "PUT",
                 headers: authHeaders(),
                 body: JSON.stringify(itemData)
             });
         } else {
-            // ADD NEW
             response = await fetch(API_URL, {
                 method: "POST",
                 headers: authHeaders(),
@@ -168,7 +170,6 @@ async function editItem(id) {
 
         const item = result.data;
 
-        // I-fill ang form
         document.getElementById("itemName").value = item.name;
         document.getElementById("uniqueCode").value = item.code;
         document.getElementById("category").value = item.category;
@@ -181,6 +182,9 @@ async function editItem(id) {
         document.getElementById("unit").value = item.unit || "pcs";
         document.getElementById("reorderLevel").value = item.reorder_level || 5;
         document.getElementById("warehouse").value = item.warehouse_id || "";
+        
+        // BAGONG DAGDAG
+        document.getElementById("unitPrice").value = item.unit_price || "";
 
         editingId = id;
 

@@ -25,11 +25,11 @@ async function loadItems() {
             filteredItemsGlobal = allItems; 
             renderTable(); 
         } else {
-            tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;color:red;">⚠️ ${result.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:20px;color:red;">⚠️ ${result.message}</td></tr>`;
         }
     } catch (error) {
         console.error("Error:", error);
-        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;color:red;">⚠️ Cannot connect to server</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:20px;color:red;">⚠️ Cannot connect to server</td></tr>`;
     }
 }
 
@@ -61,7 +61,7 @@ function renderTable() {
     const items = filteredItemsGlobal;
 
     if (!items || items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:20px;">📭 No items found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:20px;">📭 No items found.</td></tr>`;
         document.getElementById("paginationInfo").textContent = "Showing 0 of 0 items";
         document.getElementById("prevBtn").disabled = true;
         document.getElementById("nextBtn").disabled = true;
@@ -96,6 +96,7 @@ function renderTable() {
         const brandDisplay = item.brand || "-";
         const typeDisplay = item.item_type || "-";
         const deptDisplay = item.department || "-";
+        const priceDisplay = item.unit_price ? `₱${parseFloat(item.unit_price).toLocaleString('en-US', {minimumFractionDigits: 2})}` : "-";
 
         return `
         <tr>
@@ -106,6 +107,7 @@ function renderTable() {
             <td data-label="Brand">${brandDisplay}</td>
             <td data-label="Type">${typeDisplay}</td>
             <td data-label="Dept">${deptDisplay}</td>
+            <td data-label="Price">${priceDisplay}</td> <!-- BAGONG DAGDAG -->
             <td data-label="Qty" style="color: ${qtyColor}; font-weight: bold; background: ${qtyBg};">
                 ${item.quantity} ${item.unit || ''} ${statusLabel}
             </td>
@@ -222,6 +224,7 @@ function printItemList() {
                 <td>${item.name}</td>
                 <td>${item.category}</td>
                 <td>${item.quantity} ${item.unit || ''}</td>
+                <td>₱${(item.unit_price || 0).toFixed(2)}</td> <!-- BAGONG DAGDAG -->
             </tr>
         `;
     });
@@ -261,9 +264,10 @@ function printItemList() {
                     <tr>
                         <th style="width: 5%; text-align: center;">NO.</th>
                         <th style="width: 20%;">PRODUCT CODE</th>
-                        <th style="width: 30%;">NAME / DESCRIPTION</th>
+                        <th style="width: 25%;">NAME / DESCRIPTION</th>
                         <th style="width: 20%;">CLASSIFICATION</th>
-                        <th style="width: 25%;">QTY</th>
+                        <th style="width: 15%;">QTY</th>
+                        <th style="width: 15%;">UNIT PRICE</th>
                     </tr>
                 </thead>
                 <tbody>${tableHTML}</tbody>

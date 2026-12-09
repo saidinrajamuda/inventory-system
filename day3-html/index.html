@@ -71,7 +71,6 @@
                             <input type="text" id="brand" name="brand" placeholder="e.g. Bosch">
                         </div>
                         
-                        <!-- BAGONG DAGDAG: Item Type at Department -->
                         <div>
                             <label for="itemType">Item Type:</label>
                             <select id="itemType" name="itemType" required>
@@ -89,7 +88,6 @@
                                 <option value="Office">Office</option>
                             </select>
                         </div>
-                        <!-- HANGGANG DITO -->
 
                         <div>
                             <label for="quantity">Quantity:</label>
@@ -135,6 +133,13 @@
                                 <option value="For Maintenance">For Maintenance</option>
                             </select>
                         </div>
+                        
+                        <!-- BAGONG DAGDAG: UNIT PRICE -->
+                        <div>
+                            <label for="unitPrice">Unit Price (₱):</label>
+                            <input type="number" id="unitPrice" name="unitPrice" step="0.01" min="0" placeholder="e.g. 1500.00">
+                        </div>
+
                     </div>
                     <div style="margin-top: 20px;">
                         <button type="submit" id="submitBtn">Add Item</button>
