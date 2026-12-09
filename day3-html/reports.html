@@ -41,9 +41,20 @@
             </header>
 
             <section class="content-card" style="margin-bottom: 20px;">
-                <h2>🔍 Filter Verifications</h2>
+                <h2>🔍 Filter Records</h2>
                 <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end; margin-top: 15px;">
+                    
+                    <!-- BAGONG DAGDAG: REPORT TYPE DROPDOWN -->
                     <div>
+                        <label style="display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 5px;">Report Type:</label>
+                        <select id="filterReportType" onchange="changeReportType()" style="padding: 8px; border: 1px solid #ccc; border-radius: 5px; font-weight: bold; background: #e8f5e9;">
+                            <option value="Verification">🔍 Verification</option>
+                            <option value="Movement">📥 Movements</option>
+                            <option value="Request">📤 Requests</option>
+                        </select>
+                    </div>
+
+                    <div id="statusFilterContainer">
                         <label style="display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 5px;">Status:</label>
                         <select id="filterStatus" style="padding: 8px; border: 1px solid #ccc; border-radius: 5px;">
                             <option value="All">All Status</option>
@@ -68,7 +79,7 @@
 
             <section class="content-card">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
-                    <h2 style="margin: 0;">📋 Verification Records</h2>
+                    <h2 style="margin: 0;" id="reportTitle">📋 Verification Records</h2>
                     <div>
                         <button onclick="exportToCSV()" class="btn-start" style="padding: 8px 20px; margin: 0; font-size: 13px;">📥 Export CSV</button>
                         <button onclick="printReport()" class="btn-back" style="display: inline-block; margin: 0 0 0 5px; padding: 8px 20px; width: auto; font-size: 13px;">🖨️ Print</button>
@@ -79,19 +90,8 @@
 
                 <div style="overflow-x: auto;">
                     <table id="reportsTable" style="min-width: 1000px;">
-                        <thead>
-                            <tr>
-                                <th>Date & Time</th>
-                                <th>Item Code</th>
-                                <th>Item Name</th>
-                                <th>Brand</th>
-                                <th>Location</th>
-                                <th>Expected</th>
-                                <th>Actual</th>
-                                <th>Status</th>
-                                <th>Verified By</th>
-                                <th>Photo</th>
-                            </tr>
+                        <thead id="dynamicThead">
+                            <!-- Lalagyan ng JS depende sa Report Type -->
                         </thead>
                         <tbody id="reportsTableBody">
                             <tr><td colspan="10" style="text-align: center; padding: 20px; color: #999;">Loading...</td></tr>
