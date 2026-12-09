@@ -39,9 +39,11 @@
                 <form id="movementForm">
                     <div class="form-grid">
                         <div>
-                            <label>Select Item:</label>
-                            <select id="movItem" required>
-                                <option value="">-- Select Item --</option>
+                            <label>Search & Select Item:</label>
+                            <!-- BAGONG SEARCH BAR -->
+                            <input type="text" id="movItemSearch" placeholder="Type item name or code to search..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; margin-bottom: 5px;">
+                            <select id="movItem" required size="5" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+                                <option value="">-- Type above to search --</option>
                             </select>
                         </div>
                         <div>
