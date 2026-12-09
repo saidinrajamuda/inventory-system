@@ -15,7 +15,6 @@ document.addEventListener("DOMContentLoaded", () => {
         
         const inputVal = document.getElementById("movItemInput").value;
         
-        // Hanapin yung item base sa exact text na pinili sa datalist
         const selectedItem = allItemsList.find(i => {
             const displayStr = `${i.code} — ${i.name} (${i.quantity} available)`;
             return displayStr === inputVal;
@@ -31,7 +30,9 @@ document.addEventListener("DOMContentLoaded", () => {
             movement_type: document.getElementById("movType").value,
             quantity: parseInt(document.getElementById("movQty").value),
             reference: document.getElementById("movRef").value,
-            remarks: document.getElementById("movRemarks").value
+            remarks: document.getElementById("movRemarks").value,
+            expected_date: document.getElementById("movExpected").value || null,
+            actual_date: document.getElementById("movActual").value || null
         };
 
         try {
@@ -46,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (result.success) {
                 e.target.reset();
                 loadMovements();
-                loadItems(); // I-refresh yung items list para updated ang qty
+                loadItems(); 
             }
         } catch (error) {
             alert("❌ Error submitting movement");
@@ -62,13 +63,11 @@ async function loadItems() {
         
         allItemsList = result.data;
         
-        // 🔥 I-populate ang datalist dropdown
         const datalist = document.getElementById("itemsList");
         datalist.innerHTML = "";
         
         allItemsList.forEach(item => {
             const opt = document.createElement("option");
-            // Ito yung text na makikita sa dropdown
             opt.value = `${item.code} — ${item.name} (${item.quantity} available)`;
             datalist.appendChild(opt);
         });
@@ -84,18 +83,27 @@ async function loadMovements() {
         const result = await res.json();
         
         if (!result.success || result.data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;">📭 No movements yet.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:20px;">📭 No movements yet.</td></tr>`;
             return;
         }
         
         tbody.innerHTML = result.data.map(m => {
-            const date = new Date(m.created_at).toLocaleString();
+            const recordedDate = new Date(m.created_at).toLocaleString();
+            
+            const expectedStr = m.expected_date ? new Date(m.expected_date).toLocaleDateString() : "-";
+            const actualStr = m.actual_date ? new Date(m.actual_date).toLocaleDateString() : "-";
+
             const typeColor = m.movement_type === "IN" ? "#2e7d32" : "#c62828";
             const typeBg = m.movement_type === "IN" ? "#e8f5e9" : "#ffebee";
             const typeLabel = m.movement_type === "IN" ? "📥 IN" : "📤 OUT";
+
             return `
                 <tr>
-                    <td style="font-size:13px;color:#666;">${date}</td>
+                    <td style="font-size:12px; color:#666;">${recordedDate}</td>
+                    <td style="font-size:12px;">
+                        <strong style="color:#1976d2;">Exp: ${expectedStr}</strong><br>
+                        <strong style="color:#2e7d32;">Act: ${actualStr}</strong>
+                    </td>
                     <td><strong>${m.code}</strong><br><small>${m.item_name}</small></td>
                     <td><span style="padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;color:${typeColor};background:${typeBg};">${typeLabel}</span></td>
                     <td>${m.quantity}</td>
@@ -107,6 +115,6 @@ async function loadMovements() {
         }).join("");
     } catch (error) {
         console.error(error);
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:red;">⚠️ Error loading movements</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:red;">⚠️ Error loading movements</td></tr>`;
     }
 }

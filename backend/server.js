@@ -529,7 +529,7 @@ app.get("/api/movements", authenticateToken, async (req, res) => {
 
 app.post("/api/movements", authenticateToken, authorizeRoles("Admin", "Personnel"), async (req, res) => {
     try {
-        const { item_id, movement_type, quantity, reference, remarks } = req.body;
+        const { item_id, movement_type, quantity, reference, remarks, expected_date, actual_date } = req.body;
         const recorded_by = req.user.username;
         
         if (!item_id || !movement_type || !quantity) {
@@ -537,8 +537,9 @@ app.post("/api/movements", authenticateToken, authorizeRoles("Admin", "Personnel
         }
 
         await promisePool.query(
-            `INSERT INTO stock_movements (item_id, movement_type, quantity, reference, remarks, recorded_by) VALUES (?, ?, ?, ?, ?, ?)`,
-            [item_id, movement_type, parseInt(quantity), reference, remarks, recorded_by]
+            `INSERT INTO stock_movements (item_id, movement_type, quantity, reference, remarks, recorded_by, expected_date, actual_date) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [item_id, movement_type, parseInt(quantity), reference, remarks, recorded_by, expected_date || null, actual_date || null]
         );
 
         let qtyChange = movement_type === "IN" ? quantity : -quantity;
