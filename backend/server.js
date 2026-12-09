@@ -225,7 +225,7 @@ app.get("/api/items/:id/barcode", authenticateToken, async (req, res) => {
 app.get("/api/verifications", authenticateToken, async (req, res) => {
     try {
         const [rows] = await promisePool.query(
-            `SELECT v.*, i.code, i.name 
+            `SELECT v.*, i.code, i.name, i.brand, i.location, i.unit 
              FROM verifications v
              JOIN items i ON v.item_id = i.id
              ORDER BY v.created_at DESC`

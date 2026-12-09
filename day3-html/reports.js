@@ -1,4 +1,4 @@
-// ===== REPORTS - DAY 26 (with Photo) =====
+// ===== REPORTS - UPDATED WITH BRAND & LOCATION =====
 
 const API_VERIFICATIONS = `${window.API_BASE_URL}/api/verifications`;
 
@@ -29,7 +29,7 @@ async function loadVerifications() {
         console.error("Error loading verifications:", error);
         tbody.innerHTML = `
             <tr>
-                <td colspan="8" style="text-align: center; padding: 20px; color: #999;">
+                <td colspan="10" style="text-align: center; padding: 20px; color: #999;">
                     ⚠️ Cannot connect to server
                 </td>
             </tr>
@@ -44,7 +44,7 @@ function renderTable() {
     if (filteredVerifications.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="8" style="text-align: center; padding: 20px; color: #999;">
+                <td colspan="10" style="text-align: center; padding: 20px; color: #999;">
                     📭 No records found.
                 </td>
             </tr>
@@ -53,21 +53,28 @@ function renderTable() {
     }
 
     tbody.innerHTML = filteredVerifications.map(v => {
-        const date = new Date(v.created_at).toLocaleString();
-        const statusColor = v.status === "Matched" ? "#2e7d32" : "#c62828";
-        const statusBg = v.status === "Matched" ? "#e8f5e9" : "#ffebee";
-        const statusIcon = v.status === "Matched" ? "✅" : "⚠️";
+        const date = new Date(v.created_at);
+        const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const timeStr = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
-        // Check kung may photo_data
+        const statusColor = v.status === "Matched" ? "#2e7d32" : (v.status === "Resolved" ? "#0288d1" : "#c62828");
+        const statusBg = v.status === "Matched" ? "#e8f5e9" : (v.status === "Resolved" ? "#e1f5fe" : "#ffebee");
+        const statusIcon = v.status === "Matched" ? "✅" : (v.status === "Resolved" ? "🛠️" : "⚠️");
+
         const photoBtn = v.photo_data 
             ? `<button onclick="viewPhoto('${v.photo_data}')" style="background:#3498db; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">📸 View</button>` 
             : '—';
 
         return `
             <tr>
-                <td style="font-size: 13px; color: #666;">${date}</td>
+                <td style="font-size: 13px; color: #666;">
+                    <strong>${dateStr}</strong><br>
+                    <small>${timeStr}</small>
+                </td>
                 <td><strong>${v.code}</strong></td>
                 <td>${v.name}</td>
+                <td>${v.brand || '-'}</td>          <!-- BAGONG DAGDAG -->
+                <td>${v.location || '-'}</td>       <!-- BAGONG DAGDAG -->
                 <td>${v.expected_qty}</td>
                 <td>${v.actual_qty}</td>
                 <td>
@@ -138,7 +145,7 @@ function resetFilters() {
     updateSummary();
 }
 
-// ===== EXPORT TO CSV (Excel Ready) =====
+// ===== EXPORT TO CSV =====
 function exportToCSV() {
     const data = window.currentReportData || [];
 
@@ -147,16 +154,17 @@ function exportToCSV() {
         return;
     }
 
-    const headers = ["Date", "Item Code", "Item Name", "Expected", "Actual", "Status", "Remarks", "Verified By"];
+    const headers = ["Date", "Item Code", "Item Name", "Brand", "Location", "Expected", "Actual", "Status", "Verified By"];
 
     const rows = data.map(v => [
         new Date(v.created_at).toLocaleString(),
         v.code,
         v.name,
+        v.brand || "-",
+        v.location || "-",
         v.expected_qty,
         v.actual_qty,
         v.status,
-        v.remarks || "",
         v.verified_by
     ]);
 
@@ -178,7 +186,7 @@ function exportToCSV() {
     document.body.removeChild(link);
 }
 
-// ===== CUSTOM PRINT REPORT (Corporate Style) =====
+// ===== CUSTOM PRINT REPORT =====
 function printReport() {
     const data = window.currentReportData || [];
     if (data.length === 0) {
@@ -190,7 +198,6 @@ function printReport() {
     const matched = data.filter(v => v.status === "Matched").length;
     const discrepancies = data.filter(v => v.status === "Discrepancy").length;
     
-    // Kunin ang pangalan ng naka-login para sa "Prepared By"
     const currentUser = getCurrentUser();
     const printedBy = currentUser && currentUser.full_name ? currentUser.full_name : (currentUser ? currentUser.username : "Authorized Personnel");
 
@@ -202,43 +209,28 @@ function printReport() {
             <title>Inventory Verification Report</title>
             <style>
                 body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; color: #333; }
-                
-                /* Header Layout */
                 .header-container { display: flex; align-items: center; border-bottom: 3px double #1e3a5f; padding-bottom: 15px; margin-bottom: 25px; }
                 .logo { width: 80px; height: 80px; object-fit: contain; margin-right: 20px; }
                 .company-info h1 { margin: 0; font-size: 24px; color: #1e3a5f; text-transform: uppercase; letter-spacing: 1px; }
                 .company-info p { margin: 3px 0; font-size: 13px; color: #555; }
-                
-                /* Report Title */
                 .report-title { text-align: center; font-size: 20px; font-weight: bold; margin-bottom: 5px; text-transform: uppercase; }
                 .report-date { text-align: center; font-size: 13px; color: #666; margin-bottom: 25px; }
-
-                /* Summary Box */
                 .summary-box { background: #f8f9fa; border: 1px solid #ddd; padding: 15px; border-radius: 5px; margin-bottom: 20px; font-size: 14px; display: flex; justify-content: space-around;}
                 .summary-box span { font-weight: 600; color: #1e3a5f; }
-
-                /* Table */
                 table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
                 th { background-color: #1e3a5f; color: white; padding: 10px; text-align: left; }
                 td { padding: 8px 10px; border-bottom: 1px solid #ddd; }
                 tr:nth-child(even) { background-color: #f9f9f9; }
-                
-                /* Signatures */
                 .signatures { display: flex; justify-content: space-between; margin-top: 60px; page-break-inside: avoid; }
                 .signature-box { text-align: center; width: 220px; }
                 .signature-line { border-bottom: 1px solid #333; margin-bottom: 5px; height: 30px; }
                 .signature-name { font-weight: bold; font-size: 14px; margin: 0; text-transform: uppercase; }
                 .signature-title { font-size: 12px; margin: 0; color: #555; }
-                
-                @media print { 
-                    body { padding: 0; } 
-                    .header-container { border-bottom: 3px double #1e3a5f; }
-                }
+                @media print { body { padding: 0; } .header-container { border-bottom: 3px double #1e3a5f; } }
             </style>
         </head>
         <body>
             <div class="header-container">
-                <!-- Kung may logo.png ka sa folder, gagana ito. Kung wala, text lang lalabas -->
                 <img src="logo.png" class="logo" onerror="this.style.display='none'">
                 <div class="company-info">
                     <h1>COMPACT II GENCON INC.</h1>
@@ -262,6 +254,8 @@ function printReport() {
                         <th>Date</th>
                         <th>Item Code</th>
                         <th>Item Name</th>
+                        <th>Brand</th>
+                        <th>Location</th>
                         <th>Expected</th>
                         <th>Actual</th>
                         <th>Status</th>
@@ -274,6 +268,8 @@ function printReport() {
                             <td>${new Date(v.created_at).toLocaleDateString()}</td>
                             <td>${v.code}</td>
                             <td>${v.name}</td>
+                            <td>${v.brand || '-'}</td>
+                            <td>${v.location || '-'}</td>
                             <td>${v.expected_qty}</td>
                             <td>${v.actual_qty}</td>
                             <td>${v.status}</td>
@@ -307,7 +303,7 @@ function printReport() {
     }, 500);
 }
 
-// ===== VIEW PHOTO MODAL (BAGONG DAGDAG) =====
+// ===== VIEW PHOTO MODAL =====
 function viewPhoto(base64String) {
     const modal = document.getElementById("photoModal");
     const img = document.getElementById("modalImage");
