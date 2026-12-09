@@ -1,4 +1,4 @@
-// ===== ISSUE / RELEASE - CLEAN & WORKING =====
+// ===== REQUEST PAGE - UPDATED =====
 const API_ITEMS = `${window.API_BASE_URL}/api/items`;
 const API_REQUESTS = `${window.API_BASE_URL}/api/requests`;
 
@@ -12,13 +12,11 @@ async function loadItemsDropdown() {
         const select = document.getElementById("reqItem");
         select.innerHTML = '<option value="">-- Select Item --</option>';
         
-        // 🔥 I-sort natin ang items base sa pangalan para madaling hanapin
         const sortedItems = result.data.sort((a, b) => a.name.localeCompare(b.name));
         
         sortedItems.forEach(item => {
             const opt = document.createElement("option");
             opt.value = item.id;
-            // Idinagdag natin yung code at available qty para alam ng user
             opt.textContent = `${item.code} — ${item.name} (${item.quantity} ${item.unit || 'pcs'} available)`;
             select.appendChild(opt);
         });
@@ -52,13 +50,14 @@ async function loadRequests() {
             let actions = "—";
             if (r.status === "Pending" && isAdmin()) {
                 actions = `
-                    <button onclick="approveRequest(${r.id}, ${r.item_id}, ${r.quantity})" style="background:#27ae60;">Approve</button>
-                    <button onclick="rejectRequest(${r.id})" style="background:#e74c3c; margin-left: 5px;">Reject</button>
+                    <button onclick="approveRequest(${r.id}, ${r.item_id}, ${r.quantity})" style="background:#27ae60; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">Approve</button>
+                    <button onclick="rejectRequest(${r.id})" style="background:#e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; margin-left: 5px;">Reject</button>
                 `;
             } else if (r.status === "Approved" && isAdmin()) {
-                actions = `<button onclick="releaseRequest(${r.id})" style="background:#2980b9;">Release</button>`;
+                actions = `<button onclick="releaseRequest(${r.id})" style="background:#2980b9; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">Release</button>`;
             } else if (r.status === "Released" || r.status === "Rejected") {
-                actions = `<button onclick="deleteRequest(${r.id})" style="background:#e74c3c; font-size: 12px; padding: 6px 12px;">🗑️ Remove</button>`;
+                // Auto-delete/Remove button
+                actions = `<button onclick="deleteRequest(${r.id})" style="background:#e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px;">🗑️ Remove</button>`;
             }
 
             return `
@@ -127,7 +126,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
-// ===== APPROVE =====
+// ===== APPROVE (May Note Kapag Kulang Stock) =====
 async function approveRequest(id, item_id, req_quantity) {
     if (!confirm("Approve this request?")) return;
     
@@ -143,10 +142,27 @@ async function approveRequest(id, item_id, req_quantity) {
         const currentStock = itemResult.data.quantity;
 
         if (currentStock < req_quantity) {
-            alert(`⚠️ Cannot approve. Insufficient stock!\n\nAvailable: ${currentStock}\nRequested: ${req_quantity}`);
+            // Iba-ibang option kapag kulang stock
+            const msg = `⚠️ Insufficient stock!\nAvailable: ${currentStock}\nRequested: ${req_quantity}\n\nWhat do you want to do?`;
+            const editNote = confirm(msg + "\n\nClick OK to EDIT the note, or CANCEL to do nothing.");
+            
+            if (editNote) {
+                const newNote = prompt("Add a note to this request (e.g., 'For reorder', 'Pending delivery'):");
+                if (newNote) {
+                    // Update the request notes sa backend
+                    await fetch(`${API_REQUESTS}/${id}/notes`, {
+                        method: "PUT",
+                        headers: authHeaders(),
+                        body: JSON.stringify({ notes: newNote })
+                    });
+                    alert("✅ Note updated!");
+                    loadRequests();
+                }
+            }
             return;
         }
 
+        // Kung sapat ang stock, ituloy ang approve
         const res = await fetch(`${API_REQUESTS}/${id}/approve`, { method: "PUT", headers: authHeaders() });
         const result = await res.json();
         
