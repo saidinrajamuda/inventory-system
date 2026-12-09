@@ -65,6 +65,7 @@ function renderTable() {
         document.getElementById("paginationInfo").textContent = "Showing 0 of 0 items";
         document.getElementById("prevBtn").disabled = true;
         document.getElementById("nextBtn").disabled = true;
+        document.getElementById("grandTotalValue").textContent = "₱0.00";
         return;
     }
 
@@ -96,7 +97,11 @@ function renderTable() {
         const brandDisplay = item.brand || "-";
         const typeDisplay = item.item_type || "-";
         const deptDisplay = item.department || "-";
-        const priceDisplay = item.unit_price ? `₱${parseFloat(item.unit_price).toLocaleString('en-US', {minimumFractionDigits: 2})}` : "-";
+        
+        // COMPUTE PRICE & TOTAL VALUE
+        const price = parseFloat(item.unit_price) || 0;
+        const priceDisplay = price > 0 ? `₱${price.toLocaleString('en-US', {minimumFractionDigits: 2})}` : "-";
+        const totalValue = (item.quantity * price).toLocaleString('en-US', {minimumFractionDigits: 2});
 
         return `
         <tr>
@@ -107,7 +112,8 @@ function renderTable() {
             <td data-label="Brand">${brandDisplay}</td>
             <td data-label="Type">${typeDisplay}</td>
             <td data-label="Dept">${deptDisplay}</td>
-            <td data-label="Price">${priceDisplay}</td> <!-- BAGONG DAGDAG -->
+            <td data-label="Price">${priceDisplay}</td>
+            <td data-label="Total Value" style="font-weight: bold; color: #2e7d32;">₱${totalValue}</td>
             <td data-label="Qty" style="color: ${qtyColor}; font-weight: bold; background: ${qtyBg};">
                 ${item.quantity} ${item.unit || ''} ${statusLabel}
             </td>
@@ -119,6 +125,18 @@ function renderTable() {
         </tr>
         `;
     }).join(""); 
+
+    // 🔥 COMPUTE GRAND TOTAL (Dito natin inilagay para gumana)
+    const grandTotal = items.reduce((sum, item) => {
+        const qty = parseFloat(item.quantity) || 0;
+        const prc = parseFloat(item.unit_price) || 0;
+        return sum + (qty * prc);
+    }, 0);
+    
+    const grandTotalElement = document.getElementById("grandTotalValue");
+    if (grandTotalElement) {
+        grandTotalElement.textContent = `₱${grandTotal.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+    }
 
     document.getElementById("paginationInfo").textContent = `Showing ${startIndex + 1} to ${endIndex} of ${totalItems} items`;
     document.getElementById("prevBtn").disabled = (currentPage === 1);
@@ -224,7 +242,7 @@ function printItemList() {
                 <td>${item.name}</td>
                 <td>${item.category}</td>
                 <td>${item.quantity} ${item.unit || ''}</td>
-                <td>₱${(item.unit_price || 0).toFixed(2)}</td> <!-- BAGONG DAGDAG -->
+                <td>₱${(item.unit_price || 0).toFixed(2)}</td>
             </tr>
         `;
     });
