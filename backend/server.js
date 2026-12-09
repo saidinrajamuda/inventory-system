@@ -514,6 +514,50 @@ app.delete("/api/users/:id", authenticateToken, authorizeRoles("Admin"), async (
     }
 });
 
+// ===== STOCK MOVEMENTS =====
+app.get("/api/movements", authenticateToken, async (req, res) => {
+    try {
+        const [rows] = await promisePool.query(
+            `SELECT m.*, i.code, i.name AS item_name FROM stock_movements m 
+             JOIN items i ON m.item_id = i.id ORDER BY m.created_at DESC`
+        );
+        res.json({ success: true, data: rows });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+app.post("/api/movements", authenticateToken, authorizeRoles("Admin", "Personnel"), async (req, res) => {
+    try {
+        const { item_id, movement_type, quantity, reference, remarks } = req.body;
+        const recorded_by = req.user.username;
+        
+        if (!item_id || !movement_type || !quantity) {
+            return res.status(400).json({ success: false, message: "Missing fields" });
+        }
+
+        // 1. I-save ang movement
+        await promisePool.query(
+            `INSERT INTO stock_movements (item_id, movement_type, quantity, reference, remarks, recorded_by) VALUES (?, ?, ?, ?, ?, ?)`,
+            [item_id, movement_type, parseInt(quantity), reference, remarks, recorded_by]
+        );
+
+        // 2. I-update ang stock ng item
+        let qtyChange = movement_type === "IN" ? quantity : -quantity;
+        await promisePool.query(`UPDATE items SET quantity = quantity + ? WHERE id = ?`, [qtyChange, item_id]);
+
+        // 3. Update condition based sa bagong qty
+        const [item] = await promisePool.query(`SELECT quantity, reorder_level FROM items WHERE id = ?`, [item_id]);
+        const newQty = item[0].quantity;
+        const newCondition = newQty === 0 ? "Out of Stock" : (newQty <= item[0].reorder_level ? "Low Stock" : "Available");
+        await promisePool.query(`UPDATE items SET condition_status = ? WHERE id = ?`, [newCondition, item_id]);
+
+        res.status(201).json({ success: true, message: "Stock movement recorded!" });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
 // ===== START SERVER =====
 async function startServer() {
     const connected = await testConnection();

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Movements - Inventory System</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <img src="sidebar-logo.png" alt="Compact II" class="sidebar-logo">
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" data-role="admin-management">📊 Dashboard</a>
+                <a href="index.html">📝 Add Item</a>
+                <a href="items.html">📋 Item List</a>
+                <a href="issue.html" data-role="admin-personnel">📤 Request</a>
+                <a href="movements.html" class="active" data-role="admin-personnel">📥 Movements</a>
+                <a href="scan.html" data-role="admin-personnel">📱 Scan QR</a>
+                <a href="discrepancies.html" data-role="admin-management">⚠️ Discrepancies</a>
+                <a href="reports.html" data-role="admin-management">📈 Reports</a>
+                <a href="users.html" data-role="admin">👥 Users</a>
+                <a href="profile.html">👤 My Profile</a>
+                <a href="#" onclick="logout()">🚪 Logout</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <h1>Stock Movements</h1>
+                <div class="user-info"><span class="user-name">👤 Loading...</span></div>
+            </header>
+
+            <section class="content-card">
+                <h2>📥 Record Incoming / Outgoing</h2>
+                <form id="movementForm">
+                    <div class="form-grid">
+                        <div>
+                            <label>Select Item:</label>
+                            <select id="movItem" required>
+                                <option value="">-- Select Item --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Type:</label>
+                            <select id="movType" required>
+                                <option value="IN">📥 INCOMING (Delivery)</option>
+                                <option value="OUT">📤 OUTGOING (Release)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Quantity:</label>
+                            <input type="number" id="movQty" min="1" required>
+                        </div>
+                        <div>
+                            <label>Reference (PO#, DR#, Request #):</label>
+                            <input type="text" id="movRef" placeholder="e.g. DR-12345">
+                        </div>
+                        <div>
+                            <label>Remarks:</label>
+                            <textarea id="movRemarks" rows="2" placeholder="Additional details..."></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" style="margin-top: 20px; background-color: #27ae60;">Record Movement</button>
+                </form>
+            </section>
+
+            <section class="content-card">
+                <h2>📋 Movement History</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Item</th>
+                            <th>Type</th>
+                            <th>Qty</th>
+                            <th>Reference</th>
+                            <th>Remarks</th>
+                            <th>Recorded By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="movementsTableBody">
+                        <tr><td colspan="7" style="text-align:center;padding:20px;">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="auth.js"></script>
+    <script src="movements.js"></script>
+</body>
+</html>
