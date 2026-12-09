@@ -39,7 +39,6 @@
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
                     <h2 style="margin: 0; padding-top: 10px;">📋 All Items</h2>
                     
-                    <!-- MGA FILTERS -->
                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         <div>
                             <input type="text" id="searchItem" onkeyup="filterItems()" placeholder="🔍 Search..." style="padding: 8px; border: 1px solid #ccc; border-radius: 5px; width: 150px; font-size: 13px;">
@@ -86,7 +85,7 @@
                 </div>
 
                 <div style="overflow-x: auto;">
-                    <table style="width: 100%; min-width: 1100px;">
+                    <table style="width: 100%; min-width: 1150px;">
                         <thead>
                             <tr>
                                 <th>ID</th>
@@ -96,22 +95,26 @@
                                 <th>Brand</th>
                                 <th>Type</th>
                                 <th>Dept</th>
-                                <th>Price</th> <!-- BAGONG DAGDAG -->
+                                <th>Price</th>
+                                <th>Total Value</th> <!-- BAGONG DAGDAG -->
                                 <th>Qty</th>
                                 <th>Condition</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="itemsTableBody">
-                            <tr><td colspan="11" style="text-align:center;padding:20px;">Loading...</td></tr>
+                            <tr><td colspan="12" style="text-align:center;padding:20px;">Loading...</td></tr>
                         </tbody>
                     </table>
                 </div>
                 
-                <!-- PAGINATION CONTROLS -->
-                <div id="paginationControls" style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; padding: 10px 0; border-top: 1px solid #eee;">
-                    <span id="paginationInfo" style="font-size: 13px; color: #666;">Showing 0 of 0 items</span>
-                    <div style="display: flex; gap: 8px;">
+                <!-- GRAND TOTAL & PAGINATION -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; padding: 10px 0; border-top: 1px solid #eee;">
+                    <div style="font-size: 16px; font-weight: bold; color: #1e3a5f;">
+                        Grand Total Inventory Value: <span id="grandTotalValue">₱0.00</span>
+                    </div>
+                    <div id="paginationControls" style="display: flex; gap: 8px; align-items: center;">
+                        <span id="paginationInfo" style="font-size: 13px; color: #666; margin-right: 10px;">Showing 0 of 0 items</span>
                         <button id="prevBtn" onclick="changePage(-1)" style="padding: 6px 15px; background-color: #1e3a5f; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px;">&laquo; Prev</button>
                         <button id="nextBtn" onclick="changePage(1)" style="padding: 6px 15px; background-color: #1e3a5f; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px;">Next &raquo;</button>
                     </div>
@@ -154,13 +157,13 @@
                 const worksheet = workbook.addWorksheet('Inventory Report');
                 worksheet.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true };
 
-                worksheet.mergeCells('A1:K1');
+                worksheet.mergeCells('A1:L1');
                 const titleCell = worksheet.getCell('A1');
                 titleCell.value = 'COMPACT II GENCON INC. - INVENTORY REPORT';
                 titleCell.font = { size: 14, bold: true };
                 titleCell.alignment = { horizontal: 'center' };
 
-                const headerRow = worksheet.addRow(['ID', 'Unique Code', 'Item Name', 'Category', 'Brand', 'Type', 'Dept', 'Price', 'Qty', 'Condition', 'Site']);
+                const headerRow = worksheet.addRow(['ID', 'Unique Code', 'Item Name', 'Category', 'Brand', 'Type', 'Dept', 'Price', 'Total Value', 'Qty', 'Condition', 'Site']);
                 headerRow.font = { bold: true };
                 headerRow.eachCell((cell) => {
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD3D3D3' } };
@@ -171,7 +174,8 @@
                     worksheet.addRow([
                         item.id, item.code, item.name, item.category,
                         item.brand || '-', item.item_type || '-', item.department || '-',
-                        `₱${(item.unit_price || 0).toFixed(2)}`,
+                        parseFloat(item.unit_price) || 0,
+                        (item.quantity * (parseFloat(item.unit_price) || 0)),
                         item.quantity, item.condition, item.warehouse_name || 'N/A'
                     ]);
                 });

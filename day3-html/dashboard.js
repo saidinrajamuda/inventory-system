@@ -2,6 +2,7 @@
 
 const API_ITEMS = `${window.API_BASE_URL}/api/items`;
 const API_VERIFICATIONS = `${window.API_BASE_URL}/api/verifications`;
+const API_WAREHOUSES = `${window.API_BASE_URL}/api/warehouses`;
 
 let alertsDismissed = false;
 
@@ -21,15 +22,12 @@ async function loadStats() {
 
         const items = result.data;
 
-        // === STAT CARDS ===
-        // Tinanggal natin yung "-" at "Loading" para siguradong may number
         document.getElementById("totalItems").textContent = items.length;
         const available = items.filter(i => i.condition === "Available").length;
         document.getElementById("availableItems").textContent = available;
         const lowStockCount = items.filter(i => i.quantity > 0 && i.quantity <= i.reorder_level).length;
         document.getElementById("lowStock").textContent = lowStockCount;
 
-        // === ALERTS LOGIC ===
         const alertsContainer = document.getElementById("alertsContainer");
         if (alertsContainer && !alertsDismissed) {
             let alertHTML = "";
@@ -64,7 +62,6 @@ async function loadStats() {
             alertsContainer.innerHTML = alertHTML;
         }
 
-        // === VERIFICATIONS (I-check kung may Discrepancy) ===
         const vResponse = await fetch(API_VERIFICATIONS, { headers: authHeaders() });
         const vResult = await vResponse.json();
         if (vResult.success) {
@@ -76,7 +73,6 @@ async function loadStats() {
 
     } catch (error) {
         console.error("Error loading stats:", error);
-        // Kapag nag-error, gawing "0" imbes na "Loading" para hindi mag-stuck
         document.getElementById("totalItems").textContent = "0";
         document.getElementById("availableItems").textContent = "0";
         document.getElementById("lowStock").textContent = "0";
@@ -139,20 +135,77 @@ async function loadVerifications() {
     }
 }
 
+// ===== LOAD BUDGET MONITORING =====
+async function loadBudgetMonitoring() {
+    const tbody = document.getElementById("budgetTableBody");
+    if (!tbody) return;
+
+    try {
+        const [itemsRes, whRes] = await Promise.all([
+            fetch(API_ITEMS, { headers: authHeaders() }),
+            fetch(API_WAREHOUSES, { headers: authHeaders() })
+        ]);
+
+        const itemsResult = await itemsRes.json();
+        const whResult = await whRes.json();
+
+        if (!itemsResult.success || !whResult.success) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:red;">Error loading budget data</td></tr>`;
+            return;
+        }
+
+        const items = itemsResult.data;
+        const warehouses = whResult.data;
+
+        let html = "";
+        warehouses.forEach(wh => {
+            const whItems = items.filter(i => i.warehouse_id === wh.id);
+            const totalValue = whItems.reduce((sum, i) => sum + (i.quantity * (parseFloat(i.unit_price) || 0)), 0);
+            const budget = parseFloat(wh.allocated_budget) || 0;
+            const remaining = budget - totalValue;
+            
+            const percentUsed = budget > 0 ? ((totalValue / budget) * 100).toFixed(1) : 0;
+            let barColor = "#27ae60";
+            if (percentUsed > 80) barColor = "#e74c3c";
+            else if (percentUsed > 50) barColor = "#f39c12";
+
+            html += `
+                <tr>
+                    <td><strong>${wh.name}</strong><br><small>${wh.location}</small></td>
+                    <td>₱${budget.toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                    <td style="font-weight:bold;">₱${totalValue.toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                    <td style="font-weight:bold; color: ${remaining < 0 ? '#e74c3c' : '#27ae60'};">
+                        ₱${remaining.toLocaleString('en-US', {minimumFractionDigits: 2})}
+                    </td>
+                    <td>
+                        <div style="width: 100%; background: #eee; border-radius: 10px; height: 10px;">
+                            <div style="width: ${Math.min(percentUsed, 100)}%; background: ${barColor}; height: 100%; border-radius: 10px;"></div>
+                        </div>
+                        <small style="font-size: 11px;">${percentUsed}%</small>
+                    </td>
+                </tr>
+            `;
+        });
+
+        tbody.innerHTML = html || `<tr><td colspan="5" style="text-align:center;">No warehouses found.</td></tr>`;
+    } catch (error) {
+        console.error("Budget error:", error);
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:red;">Cannot connect to server</td></tr>`;
+    }
+}
+
 // ===== INITIALIZE =====
 document.addEventListener("DOMContentLoaded", () => {
-    // I-check agad kung naka-login
     if (!isLoggedIn()) {
         window.location.href = "login.html";
         return;
     }
 
-    // I-update agad yung pangalan ng user sa topbar
     if (typeof updateUserInfo === "function") updateUserInfo();
 
-    // Simulan mag-load ng data
     loadStats();
     loadVerifications();
+    loadBudgetMonitoring(); // <-- BAGONG DAGDAG
 
     console.log("✅ Dashboard loaded successfully!");
 });

@@ -39,6 +39,7 @@
 
             <div id="alertsContainer" style="margin-bottom: 20px;"></div>
 
+            <!-- STAT CARDS -->
             <section class="stats-grid">
                 <div class="stat-card">
                     <div class="stat-icon">📦</div>
@@ -70,6 +71,7 @@
                 </div>
             </section>
 
+            <!-- RECENT VERIFICATIONS -->
             <section class="content-card">
                 <h2>🔍 Recent Verifications</h2>
                 <table>
@@ -90,6 +92,28 @@
                     </tbody>
                 </table>
             </section>
+
+            <!-- BAGONG DAGDAG: BUDGET MONITORING (Nasa loob na ng main) -->
+            <section class="content-card" style="margin-top: 20px;">
+                <h2>💰 Warehouse Budget Monitoring</h2>
+                <div style="overflow-x: auto; margin-top: 15px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Warehouse</th>
+                                <th>Allocated Budget</th>
+                                <th>Total Inventory Value</th>
+                                <th>Remaining Budget</th>
+                                <th>Usage</th>
+                            </tr>
+                        </thead>
+                        <tbody id="budgetTableBody">
+                            <tr><td colspan="5" style="text-align:center;padding:20px;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
         </main>
     </div>
 
@@ -121,7 +145,7 @@
         <a href="#" onclick="logout()" style="color: #e74c3c; border-top: 1px solid #eee; margin-top: 5px; padding-top: 10px;">🚪 Logout</a>
     </div>
 
-    <!-- ITO YUNG MGA NAWALANG SCRIPTS NA DAPAT NANDIYAN -->
+    <!-- SCRIPTS -->
     <script src="config.js"></script>
     <script src="auth.js"></script>
     <script src="dashboard.js"></script>
@@ -147,7 +171,6 @@
             }
         });
 
-        // Service Worker Registration
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {
                 navigator.serviceWorker.register("service-worker.js").catch(() => {});
