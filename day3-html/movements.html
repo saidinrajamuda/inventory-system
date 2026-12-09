@@ -39,12 +39,12 @@
                 <form id="movementForm">
                     <div class="form-grid">
                         <div>
-                            <label>Search & Select Item:</label>
-                            <!-- BAGONG SEARCH BAR -->
-                            <input type="text" id="movItemSearch" placeholder="Type item name or code to search..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; margin-bottom: 5px;">
-                            <select id="movItem" required size="5" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
-                                <option value="">-- Type above to search --</option>
-                            </select>
+                            <label for="movItemInput">Search & Select Item:</label>
+                            <!-- ITO ANG COMBOBOX: Text input na may datalist dropdown -->
+                            <input list="itemsList" id="movItemInput" placeholder="Click here or type to search item..." required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+                            
+                            <!-- Dito ilalagay ng JS yung mga items -->
+                            <datalist id="itemsList"></datalist>
                         </div>
                         <div>
                             <label>Type:</label>

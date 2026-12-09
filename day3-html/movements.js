@@ -9,42 +9,30 @@ document.addEventListener("DOMContentLoaded", () => {
     loadItems();
     loadMovements();
 
-    // 🔥 ITO ANG BINAGO: Kapag nag-type, saka lang maghahanap.
-    // Kung walang laman, magpapakita ng "Type to search" message.
-    document.getElementById("movItemSearch").addEventListener("input", function(e) {
-        const query = e.target.value.trim().toLowerCase();
-        const select = document.getElementById("movItem");
-
-        // Kung blangko, ibalik sa "Type to search" state
-        if (query === "") {
-            select.innerHTML = '<option value="">-- Type above to search --</option>';
-            return;
-        }
-
-        // Hanapin yung mga tugmang item (Case-insensitive)
-        const filtered = allItemsList.filter(item => 
-            (item.name && item.name.toLowerCase().includes(query)) || 
-            (item.code && item.code.toLowerCase().includes(query))
-        );
-        
-        renderDropdownOptions(filtered);
-    });
-
     // Submit form
     document.getElementById("movementForm").addEventListener("submit", async (e) => {
         e.preventDefault();
+        
+        const inputVal = document.getElementById("movItemInput").value;
+        
+        // Hanapin yung item base sa exact text na pinili sa datalist
+        const selectedItem = allItemsList.find(i => {
+            const displayStr = `${i.code} — ${i.name} (${i.quantity} available)`;
+            return displayStr === inputVal;
+        });
+
+        if (!selectedItem) {
+            alert("⚠️ Please select a valid item from the dropdown list.");
+            return;
+        }
+
         const data = {
-            item_id: parseInt(document.getElementById("movItem").value),
+            item_id: selectedItem.id,
             movement_type: document.getElementById("movType").value,
             quantity: parseInt(document.getElementById("movQty").value),
             reference: document.getElementById("movRef").value,
             remarks: document.getElementById("movRemarks").value
         };
-
-        if (!data.item_id) {
-            alert("⚠️ Please search and select an item first.");
-            return;
-        }
 
         try {
             const res = await fetch(API_MOVEMENTS, {
@@ -57,10 +45,8 @@ document.addEventListener("DOMContentLoaded", () => {
             
             if (result.success) {
                 e.target.reset();
-                document.getElementById("movItemSearch").value = ""; 
-                document.getElementById("movItem").innerHTML = '<option value="">-- Type above to search --</option>';
                 loadMovements();
-                loadItems(); // I-refresh yung listahan ng items para updated yung stock
+                loadItems(); // I-refresh yung items list para updated ang qty
             }
         } catch (error) {
             alert("❌ Error submitting movement");
@@ -75,30 +61,20 @@ async function loadItems() {
         if (!result.success) return;
         
         allItemsList = result.data;
-        // 🔥 HINDI NATIN AGAD IRERENDER. Maghihintay lang siya kapag may nag-type.
+        
+        // 🔥 I-populate ang datalist dropdown
+        const datalist = document.getElementById("itemsList");
+        datalist.innerHTML = "";
+        
+        allItemsList.forEach(item => {
+            const opt = document.createElement("option");
+            // Ito yung text na makikita sa dropdown
+            opt.value = `${item.code} — ${item.name} (${item.quantity} available)`;
+            datalist.appendChild(opt);
+        });
     } catch (error) {
         console.error("Error loading items:", error);
     }
-}
-
-function renderDropdownOptions(items) {
-    const select = document.getElementById("movItem");
-    select.innerHTML = '';
-    
-    if (items.length === 0) {
-        select.innerHTML = '<option value="">No items match your search</option>';
-        return;
-    }
-
-    // Limitahan lang sa 50 results para hindi mabigat
-    const limitedItems = items.slice(0, 50);
-
-    limitedItems.forEach(item => {
-        const opt = document.createElement("option");
-        opt.value = item.id;
-        opt.textContent = `${item.code} — ${item.name} (${item.quantity} available)`;
-        select.appendChild(opt);
-    });
 }
 
 async function loadMovements() {
