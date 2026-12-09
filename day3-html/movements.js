@@ -9,13 +9,24 @@ document.addEventListener("DOMContentLoaded", () => {
     loadItems();
     loadMovements();
 
-    // Search filter para sa item dropdown
+    // 🔥 ITO ANG BINAGO: Kapag nag-type, saka lang maghahanap.
+    // Kung walang laman, magpapakita ng "Type to search" message.
     document.getElementById("movItemSearch").addEventListener("input", function(e) {
-        const query = e.target.value.toLowerCase();
+        const query = e.target.value.trim().toLowerCase();
+        const select = document.getElementById("movItem");
+
+        // Kung blangko, ibalik sa "Type to search" state
+        if (query === "") {
+            select.innerHTML = '<option value="">-- Type above to search --</option>';
+            return;
+        }
+
+        // Hanapin yung mga tugmang item (Case-insensitive)
         const filtered = allItemsList.filter(item => 
-            item.name.toLowerCase().includes(query) || 
-            item.code.toLowerCase().includes(query)
+            (item.name && item.name.toLowerCase().includes(query)) || 
+            (item.code && item.code.toLowerCase().includes(query))
         );
+        
         renderDropdownOptions(filtered);
     });
 
@@ -31,7 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
         };
 
         if (!data.item_id) {
-            alert("⚠️ Please select an item from the list.");
+            alert("⚠️ Please search and select an item first.");
             return;
         }
 
@@ -46,9 +57,10 @@ document.addEventListener("DOMContentLoaded", () => {
             
             if (result.success) {
                 e.target.reset();
-                document.getElementById("movItemSearch").value = ""; // Clear search
+                document.getElementById("movItemSearch").value = ""; 
+                document.getElementById("movItem").innerHTML = '<option value="">-- Type above to search --</option>';
                 loadMovements();
-                loadItems(); // Refresh list for updated stocks
+                loadItems(); // I-refresh yung listahan ng items para updated yung stock
             }
         } catch (error) {
             alert("❌ Error submitting movement");
@@ -63,7 +75,7 @@ async function loadItems() {
         if (!result.success) return;
         
         allItemsList = result.data;
-        renderDropdownOptions(allItemsList);
+        // 🔥 HINDI NATIN AGAD IRERENDER. Maghihintay lang siya kapag may nag-type.
     } catch (error) {
         console.error("Error loading items:", error);
     }
@@ -73,13 +85,13 @@ function renderDropdownOptions(items) {
     const select = document.getElementById("movItem");
     select.innerHTML = '';
     
-    // Limitahan sa 50 results lang para hindi mag-hang kung masyadong marami
-    const limitedItems = items.slice(0, 50);
-
-    if (limitedItems.length === 0) {
+    if (items.length === 0) {
         select.innerHTML = '<option value="">No items match your search</option>';
         return;
     }
+
+    // Limitahan lang sa 50 results para hindi mabigat
+    const limitedItems = items.slice(0, 50);
 
     limitedItems.forEach(item => {
         const opt = document.createElement("option");
