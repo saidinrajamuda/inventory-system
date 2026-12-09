@@ -65,7 +65,7 @@ app.get("/api/items", authenticateToken, async (req, res) => {
             `SELECT i.id, i.code, i.name, i.category, i.quantity, 
                     i.location, i.condition_status AS \`condition\`,
                     i.unit, i.reorder_level, i.warehouse_id,
-                    i.item_type, i.department, i.brand,
+                    i.item_type, i.department, i.brand, i.unit_price,
                     w.name AS warehouse_name
              FROM items i
              LEFT JOIN warehouses w ON i.warehouse_id = w.id
@@ -84,7 +84,7 @@ app.get("/api/items/:id", authenticateToken, async (req, res) => {
             `SELECT i.id, i.code, i.name, i.category, i.quantity,
                     i.location, i.condition_status AS \`condition\`,
                     i.unit, i.reorder_level, i.warehouse_id,
-                    i.item_type, i.department, i.brand,
+                    i.item_type, i.department, i.brand, i.unit_price,
                     w.name AS warehouse_name
              FROM items i
              LEFT JOIN warehouses w ON i.warehouse_id = w.id
@@ -104,7 +104,7 @@ app.get("/api/items/:id", authenticateToken, async (req, res) => {
 
 app.post("/api/items", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
     try {
-        const { code, name, category, quantity, location, condition, unit, reorder_level, warehouse_id, item_type, department, brand } = req.body;
+        const { code, name, category, quantity, location, condition, unit, reorder_level, warehouse_id, item_type, department, brand, unit_price } = req.body;
         if (!code || !name || !category || quantity === undefined || !condition) {
             return res.status(400).json({ success: false, message: "⚠️ Missing required fields" });
         }
@@ -113,9 +113,9 @@ app.post("/api/items", authenticateToken, authorizeRoles("Admin"), async (req, r
             return res.status(409).json({ success: false, message: `❌ Unique Code "${code}" already exists!` });
         }
         await promisePool.query(
-            `INSERT INTO items (code, name, category, quantity, location, condition_status, unit, reorder_level, warehouse_id, item_type, department, brand) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [code.trim(), name.trim(), category, parseInt(quantity), location || "", condition, unit || "pcs", reorder_level || 5, warehouse_id || null, item_type || "Tools", department || "Construction", brand || ""]
+            `INSERT INTO items (code, name, category, quantity, location, condition_status, unit, reorder_level, warehouse_id, item_type, department, brand, unit_price) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [code.trim(), name.trim(), category, parseInt(quantity), location || "", condition, unit || "pcs", reorder_level || 5, warehouse_id || null, item_type || "Tools", department || "Construction", brand || "", parseFloat(unit_price) || 0.00]
         );
         res.status(201).json({ success: true, message: `✅ "${name}" added successfully!` });
     } catch (error) {
@@ -126,11 +126,11 @@ app.post("/api/items", authenticateToken, authorizeRoles("Admin"), async (req, r
 app.put("/api/items/:id", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
     try {
         const id = parseInt(req.params.id);
-        const { code, name, category, quantity, location, condition, unit, reorder_level, warehouse_id, item_type, department, brand } = req.body;
+        const { code, name, category, quantity, location, condition, unit, reorder_level, warehouse_id, item_type, department, brand, unit_price } = req.body;
         
         await promisePool.query(
-            `UPDATE items SET code = ?, name = ?, category = ?, quantity = ?, location = ?, condition_status = ?, unit = ?, reorder_level = ?, warehouse_id = ?, item_type = ?, department = ?, brand = ? WHERE id = ?`,
-            [code.trim(), name.trim(), category, parseInt(quantity), location || "", condition, unit || "pcs", reorder_level || 5, warehouse_id || null, item_type || "Tools", department || "Construction", brand || "", id]
+            `UPDATE items SET code = ?, name = ?, category = ?, quantity = ?, location = ?, condition_status = ?, unit = ?, reorder_level = ?, warehouse_id = ?, item_type = ?, department = ?, brand = ?, unit_price = ? WHERE id = ?`,
+            [code.trim(), name.trim(), category, parseInt(quantity), location || "", condition, unit || "pcs", reorder_level || 5, warehouse_id || null, item_type || "Tools", department || "Construction", brand || "", parseFloat(unit_price) || 0.00, id]
         );
         res.json({ success: true, message: `✅ "${name}" updated successfully!` });
     } catch (error) {
@@ -160,10 +160,10 @@ app.get("/api/warehouses", authenticateToken, async (req, res) => {
 
 app.post("/api/warehouses", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
     try {
-        const { name, location, description } = req.body;
+        const { name, location, description, allocated_budget } = req.body;
         await promisePool.query(
-            "INSERT INTO warehouses (name, location, description) VALUES (?, ?, ?)",
-            [name.trim(), location || "", description || ""]
+            "INSERT INTO warehouses (name, location, description, allocated_budget) VALUES (?, ?, ?, ?)",
+            [name.trim(), location || "", description || "", parseFloat(allocated_budget) || 0.00]
         );
         res.status(201).json({ success: true, message: `✅ Warehouse "${name}" added!` });
     } catch (error) {
