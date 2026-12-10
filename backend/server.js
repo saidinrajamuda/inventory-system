@@ -563,8 +563,34 @@ app.post("/api/movements", authenticateToken, authorizeRoles("Admin", "Personnel
             if (item[0].quantity < quantity) {
                 return res.status(400).json({ success: false, message: "❌ Insufficient stock for transfer." });
             }
-            // Ilipat sa bagong warehouse
-            await promisePool.query(`UPDATE items SET warehouse_id = ? WHERE id = ?`, [to_warehouse_id, item_id]);
+
+            // Bawasan ang stock sa source warehouse
+            await promisePool.query(`UPDATE items SET quantity = quantity - ? WHERE id = ?`, [quantity, item_id]);
+
+            // Kunin ang pangalan ng destination warehouse para makuha ang prefix
+            const [wh] = await promisePool.query(`SELECT name FROM warehouses WHERE id = ?`, [to_warehouse_id]);
+            let prefix = wh[0].name.substring(0, 3).toUpperCase(); // Kunin ang unang 3 letters (e.g. CDO, NDU)
+
+            // Auto-generate ng bagong code (e.g. CDO-TF001)
+            let counter = 1;
+            let newCode;
+            let isUnique = false;
+            
+            while (!isUnique) {
+                const paddedCounter = String(counter).padStart(3, '0');
+                newCode = `${prefix}-TF${paddedCounter}`;
+                
+                // Check kung existing na
+                const [existing] = await promisePool.query(`SELECT id FROM items WHERE code = ? AND id != ?`, [newCode, item_id]);
+                if (existing.length === 0) {
+                    isUnique = true;
+                } else {
+                    counter++;
+                }
+            }
+
+            // I-update ang warehouse_id at bagong CODE
+            await promisePool.query(`UPDATE items SET warehouse_id = ?, code = ? WHERE id = ?`, [to_warehouse_id, newCode, item_id]);
         }
 
         res.status(201).json({ success: true, message: "Stock movement recorded!" });
