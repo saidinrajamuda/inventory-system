@@ -600,6 +600,43 @@ app.post("/api/requests/bulk", authenticateToken, authorizeRoles("Admin", "Perso
         connection.release();
     }
 });
+// ===== BATCH APPROVE =====
+app.put("/api/requests/batch/:batchId/approve", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
+    try {
+        const { batchId } = req.params;
+        await promisePool.query("UPDATE requests SET status = 'Approved', approved_by = ? WHERE batch_id = ?", [req.user.username, batchId]);
+        res.json({ success: true, message: "Batch approved!" });
+    } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+});
+
+// ===== BATCH REJECT =====
+app.put("/api/requests/batch/:batchId/reject", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
+    try {
+        const { batchId } = req.params;
+        const { reason } = req.body;
+        await promisePool.query("UPDATE requests SET status = 'Rejected', approved_by = ?, notes = CONCAT(IFNULL(notes, ''), ' | REJECTED: ', ?) WHERE batch_id = ?", [req.user.username, reason || "", batchId]);
+        res.json({ success: true, message: "Batch rejected." });
+    } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+});
+
+// ===== BATCH RELEASE =====
+app.put("/api/requests/batch/:batchId/release", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
+    try {
+        const { batchId } = req.params;
+        const { released_to } = req.body;
+        
+        // Kunin lahat ng items sa batch
+        const [items] = await promisePool.query("SELECT * FROM requests WHERE batch_id = ?", [batchId]);
+        
+        for (const item of items) {
+            // Bawasan ang stock
+            await promisePool.query("UPDATE items SET quantity = quantity - ? WHERE id = ?", [item.quantity, item.item_id]);
+            // I-update ang request status
+            await promisePool.query("UPDATE requests SET status = 'Released', released_by = ?, released_to = ? WHERE id = ?", [req.user.username, released_to, item.id]);
+        }
+        res.json({ success: true, message: "Batch released!" });
+    } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+});
 // ===== START SERVER =====
 async function startServer() {
     const connected = await testConnection();
