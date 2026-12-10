@@ -44,7 +44,6 @@ function addToCart() {
     if (!selectedItem) { alert("⚠️ Please select a valid item from the list."); return; }
     if (!qty || qty <= 0) { alert("⚠️ Please enter a valid quantity."); return; }
 
-    // Check if already in cart
     const existing = cart.find(c => c.item_id === selectedItem.id);
     if (existing) {
         existing.quantity += qty;
@@ -119,7 +118,7 @@ async function submitBulkRequest() {
     } catch (error) { alert("❌ Error submitting request"); }
 }
 
-// ===== LOAD REQUESTS (History) =====
+// ===== LOAD REQUESTS (History) - GROUPED BY BATCH =====
 async function loadRequests() {
     const tbody = document.getElementById("requestsTableBody");
     try {
@@ -131,33 +130,47 @@ async function loadRequests() {
             return;
         }
 
-        tbody.innerHTML = result.data.map(r => {
-            const date = new Date(r.created_at).toLocaleString();
+        // 🔥 I-GROUP ANG MGA REQUESTS BASE SA BATCH_ID
+        const grouped = {};
+        result.data.forEach(r => {
+            const key = r.batch_id || `SOLO-${r.id}`;
+            if (!grouped[key]) {
+                grouped[key] = { ...r, items: [], totalQty: 0 };
+            }
+            grouped[key].items.push(r);
+            grouped[key].totalQty += r.quantity;
+        });
+
+        tbody.innerHTML = Object.values(grouped).map(batch => {
+            const date = new Date(batch.created_at).toLocaleString();
             const statusColors = {
                 "Pending": "#f39c12", "Approved": "#3498db", "Released": "#27ae60", "Rejected": "#e74c3c"
             };
-            const color = statusColors[r.status] || "#666";
+            const color = statusColors[batch.status] || "#666";
+
+            // Ipapakita lahat ng items sa isang cell
+            const itemsList = batch.items.map(i => `<strong>${i.code}</strong> — ${i.item_name} (Qty: ${i.quantity})`).join("<br>");
 
             let actions = "—";
-            if (r.status === "Pending" && isAdmin()) {
+            if (batch.status === "Pending" && isAdmin()) {
                 actions = `
-                    <button onclick="approveRequest(${r.id}, ${r.item_id}, ${r.quantity})" style="background:#27ae60; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Approve</button>
-                    <button onclick="rejectRequest(${r.id})" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; margin-left:5px;">Reject</button>
+                    <button onclick="approveBatch('${batch.batch_id || batch.id}')" style="background:#27ae60; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Approve</button>
+                    <button onclick="rejectBatch('${batch.batch_id || batch.id}')" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; margin-left:5px;">Reject</button>
                 `;
-            } else if (r.status === "Approved" && isAdmin()) {
-                actions = `<button onclick="releaseRequest(${r.id})" style="background:#2980b9; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Release</button>`;
-            } else if (r.status === "Released" || r.status === "Rejected") {
-                actions = `<button onclick="deleteRequest(${r.id})" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:12px;">🗑️ Remove</button>`;
+            } else if (batch.status === "Approved" && isAdmin()) {
+                actions = `<button onclick="releaseBatch('${batch.batch_id || batch.id}')" style="background:#2980b9; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">Release</button>`;
+            } else if (batch.status === "Released" || batch.status === "Rejected") {
+                actions = `<button onclick="deleteBatch('${batch.batch_id || batch.id}')" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer; font-size:12px;">🗑️ Remove</button>`;
             }
 
             return `
                 <tr>
                     <td style="font-size:13px;color:#666;">${date}</td>
-                    <td><strong>${r.code}</strong><br><small>${r.item_name}</small></td>
-                    <td>${r.quantity}</td>
-                    <td>${r.requested_by}</td>
-                    <td style="font-size:13px;">${r.purpose || "-"}<br><small>${r.project_site || ""}</small></td>
-                    <td><span style="padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;background:${color}22;color:${color};">${r.status}</span></td>
+                    <td>${itemsList}</td>
+                    <td>${batch.totalQty}</td>
+                    <td>${batch.requested_by}</td>
+                    <td style="font-size:13px;">${batch.purpose || "-"}<br><small>${batch.project_site || ""}</small></td>
+                    <td><span style="padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;background:${color}22;color:${color};">${batch.status}</span></td>
                     <td>${actions}</td>
                 </tr>
             `;
@@ -165,31 +178,27 @@ async function loadRequests() {
     } catch (error) { console.error(error); }
 }
 
-// ===== APPROVE =====
-async function approveRequest(id, item_id, req_quantity) {
+// ===== BATCH APPROVE/REJECT/RELEASE/DELETE =====
+// (Kailangan natin ito para ma-update lahat ng items sa isang batch)
+
+async function approveBatch(batchId) {
     if (!confirm("Approve this request?")) return;
     try {
-        const itemRes = await fetch(`${API_ITEMS}/${item_id}`, { headers: authHeaders() });
-        const itemResult = await itemRes.json();
-        if (!itemResult.success) { alert("⚠️ Cannot check stock."); return; }
-        const currentStock = itemResult.data.quantity;
-        if (currentStock < req_quantity) {
-            alert(`⚠️ Cannot approve. Insufficient stock!\nAvailable: ${currentStock}\nRequested: ${req_quantity}`);
-            return;
-        }
-        const res = await fetch(`${API_REQUESTS}/${id}/approve`, { method: "PUT", headers: authHeaders() });
+        const res = await fetch(`${API_REQUESTS}/batch/${batchId}/approve`, {
+            method: "PUT",
+            headers: authHeaders()
+        });
         const result = await res.json();
         alert(result.success ? "✅ " + result.message : "⚠️ " + result.message);
         loadRequests();
     } catch (error) { alert("❌ Cannot connect to server."); }
 }
 
-// ===== REJECT =====
-async function rejectRequest(id) {
+async function rejectBatch(batchId) {
     const reason = prompt("Reason for rejection:");
     if (!reason) return;
     try {
-        const res = await fetch(`${API_REQUESTS}/${id}/reject`, {
+        const res = await fetch(`${API_REQUESTS}/batch/${batchId}/reject`, {
             method: "PUT",
             headers: authHeaders(),
             body: JSON.stringify({ reason })
@@ -200,12 +209,11 @@ async function rejectRequest(id) {
     } catch (error) { alert("❌ Cannot connect to server."); }
 }
 
-// ===== RELEASE =====
-async function releaseRequest(id) {
+async function releaseBatch(batchId) {
     const released_to = prompt("Released to (person/name):");
     if (!released_to) return;
     try {
-        const res = await fetch(`${API_REQUESTS}/${id}/release`, {
+        const res = await fetch(`${API_REQUESTS}/batch/${batchId}/release`, {
             method: "PUT",
             headers: authHeaders(),
             body: JSON.stringify({ released_to })
@@ -220,11 +228,10 @@ async function releaseRequest(id) {
     } catch (error) { alert("❌ Cannot connect to server."); }
 }
 
-// ===== DELETE =====
-async function deleteRequest(id) {
+async function deleteBatch(batchId) {
     if (!confirm("Remove this record from history?")) return;
     try {
-        const res = await fetch(`${API_REQUESTS}/${id}`, { method: "DELETE", headers: authHeaders() });
+        const res = await fetch(`${API_REQUESTS}/batch/${batchId}`, { method: "DELETE", headers: authHeaders() });
         const result = await res.json();
         alert(result.success ? "✅ Record removed." : "⚠️ " + result.message);
         loadRequests();
