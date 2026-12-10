@@ -21,7 +21,6 @@
                 <a href="dashboard.html" data-role="admin-management">📊 Dashboard</a>
                 <a href="index.html">📝 Add Item</a>
                 <a href="items.html">📋 Item List</a>
-                <!-- Pinalitan ang label dito -->
                 <a href="issue.html" class="active" data-role="admin-personnel">📤 Request</a>
                 <a href="movements.html" data-role="admin-personnel">📥 Movements</a>
                 <a href="scan.html" data-role="admin-personnel">📱 Scan QR</a>
@@ -35,48 +34,69 @@
 
         <main class="main-content">
             <header class="topbar">
-                <!-- Pinalitan ang title dito -->
-                <h1>Item Request</h1>
+                <h1>Item Request (Multiple Items)</h1>
                 <div class="user-info">
                     <span class="user-name">👤 Loading...</span>
                 </div>
             </header>
 
             <section class="content-card" style="margin-bottom: 20px;">
-                <h2>📝 New Request</h2>
-                <form id="requestForm">
-                    <div class="form-grid">
-                        <div>
-                            <label for="reqItem">Select Item:</label>
-                            <select id="reqItem" required>
-                                <option value="">-- Select Item --</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="reqQty">Quantity:</label>
-                            <input type="number" id="reqQty" min="1" required>
-                        </div>
-                        <div>
-                            <label for="reqPurpose">Purpose:</label>
-                            <input type="text" id="reqPurpose" placeholder="e.g. Site construction">
-                        </div>
-                        <div>
-                            <label for="reqSite">Project / Site:</label>
-                            <input type="text" id="reqSite" placeholder="e.g. Project Alpha">
-                        </div>
-                        <div>
-                            <label for="reqBy">Requested By:</label>
-                            <input type="text" id="reqBy" required>
-                        </div>
-                        <div>
-                            <label for="reqNotes">Notes:</label>
-                            <textarea id="reqNotes" rows="2" placeholder="Additional details..."></textarea>
-                        </div>
+                <h2>📝 Request Details</h2>
+                <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div>
+                        <label>Purpose:</label>
+                        <input type="text" id="reqPurpose" placeholder="e.g. Site construction">
                     </div>
-                    <div style="margin-top: 20px;">
-                        <button type="submit" style="background-color: #27ae60;">Submit Request</button>
+                    <div>
+                        <label>Project / Site:</label>
+                        <input type="text" id="reqSite" placeholder="e.g. Project Alpha">
                     </div>
-                </form>
+                    <div>
+                        <label>Requested By:</label>
+                        <input type="text" id="reqBy" required>
+                    </div>
+                    <div>
+                        <label>Notes:</label>
+                        <textarea id="reqNotes" rows="2" placeholder="Additional details..."></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <section class="content-card" style="margin-bottom: 20px;">
+                <h2>🛒 Add Items to Request</h2>
+                <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 300px;">
+                        <label>Search & Select Item:</label>
+                        <input list="itemsList" id="reqItemInput" placeholder="Type item name or code..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+                        <datalist id="itemsList"></datalist>
+                    </div>
+                    <div>
+                        <label>Quantity:</label>
+                        <input type="number" id="reqQty" min="1" style="padding: 10px; border: 1px solid #ccc; border-radius: 5px; width: 100px;">
+                    </div>
+                    <button onclick="addToCart()" style="background-color: #27ae60; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; height: 42px;">➕ Add to List</button>
+                </div>
+            </section>
+
+            <section class="content-card" style="margin-bottom: 20px;">
+                <h2>📋 Items in this Request</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item Code</th>
+                            <th>Item Name</th>
+                            <th>Qty</th>
+                            <th>Available Stock</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cartTableBody">
+                        <tr><td colspan="5" style="text-align:center;padding:20px;color:#999;">No items added yet.</td></tr>
+                    </tbody>
+                </table>
+                <div style="margin-top: 20px; text-align: right;">
+                    <button onclick="submitBulkRequest()" style="background-color: #1e3a5f; color: white; padding: 12px 30px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px;">🚀 Submit Request</button>
+                </div>
             </section>
 
             <section class="content-card">
@@ -107,8 +127,7 @@
         <a href="dashboard.html" class="mobile-nav-item"><span class="icon">📊</span><span class="text">Home</span></a>
         <a href="items.html" class="mobile-nav-item"><span class="icon">📋</span><span class="text">Items</span></a>
         <a href="scan.html" class="mobile-nav-item"><span class="icon">📱</span><span class="text">Scan</span></a>
-        <!-- Pinalitan ang label dito sa mobile nav -->
-        <a href="issue.html" class="mobile-nav-item"><span class="icon">📤</span><span class="text">Request</span></a>
+        <a href="issue.html" class="mobile-nav-item active"><span class="icon">📤</span><span class="text">Request</span></a>
         <a href="javascript:void(0)" class="mobile-nav-item" onclick="toggleMoreMenu(event)"><span class="icon">☰</span><span class="text">More</span></a>
     </nav>
 

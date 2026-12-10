@@ -165,5 +165,68 @@ async function loadRequests() {
     } catch (error) { console.error(error); }
 }
 
-// ... (iyong approveRequest, rejectRequest, releaseRequest, deleteRequest functions, i-keep mo lang)
-// I-copy mo yung mga function na 'yon galing sa lumang issue.js mo.
+// ===== APPROVE =====
+async function approveRequest(id, item_id, req_quantity) {
+    if (!confirm("Approve this request?")) return;
+    try {
+        const itemRes = await fetch(`${API_ITEMS}/${item_id}`, { headers: authHeaders() });
+        const itemResult = await itemRes.json();
+        if (!itemResult.success) { alert("⚠️ Cannot check stock."); return; }
+        const currentStock = itemResult.data.quantity;
+        if (currentStock < req_quantity) {
+            alert(`⚠️ Cannot approve. Insufficient stock!\nAvailable: ${currentStock}\nRequested: ${req_quantity}`);
+            return;
+        }
+        const res = await fetch(`${API_REQUESTS}/${id}/approve`, { method: "PUT", headers: authHeaders() });
+        const result = await res.json();
+        alert(result.success ? "✅ " + result.message : "⚠️ " + result.message);
+        loadRequests();
+    } catch (error) { alert("❌ Cannot connect to server."); }
+}
+
+// ===== REJECT =====
+async function rejectRequest(id) {
+    const reason = prompt("Reason for rejection:");
+    if (!reason) return;
+    try {
+        const res = await fetch(`${API_REQUESTS}/${id}/reject`, {
+            method: "PUT",
+            headers: authHeaders(),
+            body: JSON.stringify({ reason })
+        });
+        const result = await res.json();
+        alert(result.success ? "✅ " + result.message : "⚠️ " + result.message);
+        loadRequests();
+    } catch (error) { alert("❌ Cannot connect to server."); }
+}
+
+// ===== RELEASE =====
+async function releaseRequest(id) {
+    const released_to = prompt("Released to (person/name):");
+    if (!released_to) return;
+    try {
+        const res = await fetch(`${API_REQUESTS}/${id}/release`, {
+            method: "PUT",
+            headers: authHeaders(),
+            body: JSON.stringify({ released_to })
+        });
+        const result = await res.json();
+        if (result.success) {
+            alert("✅ " + result.message);
+            loadRequests();
+        } else {
+            alert("⚠️ " + result.message);
+        }
+    } catch (error) { alert("❌ Cannot connect to server."); }
+}
+
+// ===== DELETE =====
+async function deleteRequest(id) {
+    if (!confirm("Remove this record from history?")) return;
+    try {
+        const res = await fetch(`${API_REQUESTS}/${id}`, { method: "DELETE", headers: authHeaders() });
+        const result = await res.json();
+        alert(result.success ? "✅ Record removed." : "⚠️ " + result.message);
+        loadRequests();
+    } catch (error) { alert("❌ Cannot connect to server."); }
+}
