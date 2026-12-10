@@ -520,8 +520,13 @@ app.delete("/api/users/:id", authenticateToken, authorizeRoles("Admin"), async (
 app.get("/api/movements", authenticateToken, async (req, res) => {
     try {
         const [rows] = await promisePool.query(
-            `SELECT m.*, i.code, i.name AS item_name FROM stock_movements m 
-             JOIN items i ON m.item_id = i.id ORDER BY m.created_at DESC`
+            `SELECT m.*, i.code, i.name AS item_name, 
+                    wf.name AS from_warehouse, wt.name AS to_warehouse
+             FROM stock_movements m 
+             JOIN items i ON m.item_id = i.id 
+             LEFT JOIN warehouses wf ON m.from_warehouse_id = wf.id
+             LEFT JOIN warehouses wt ON m.to_warehouse_id = wt.id
+             ORDER BY m.created_at DESC`
         );
         res.json({ success: true, data: rows });
     } catch (error) {
@@ -538,30 +543,27 @@ app.post("/api/movements", authenticateToken, authorizeRoles("Admin", "Personnel
             return res.status(400).json({ success: false, message: "Missing fields" });
         }
 
-        // 1. I-save ang movement
+        // 1. I-save ang movement (kasama ang from/to kung transfer)
         await promisePool.query(
-            `INSERT INTO stock_movements (item_id, movement_type, quantity, reference, remarks, recorded_by, expected_date, actual_date) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            [item_id, movement_type, parseInt(quantity), reference, remarks, recorded_by, expected_date || null, actual_date || null]
+            `INSERT INTO stock_movements (item_id, movement_type, quantity, reference, remarks, recorded_by, expected_date, actual_date, from_warehouse_id, to_warehouse_id) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [item_id, movement_type, parseInt(quantity), reference, remarks, recorded_by, expected_date || null, actual_date || null, from_warehouse_id || null, to_warehouse_id || null]
         );
 
-        // 2. Logic para sa bawat type
+        // 2. Logic para sa stock update
         if (movement_type === "OUT") {
-            // Bawas sa stock
             await promisePool.query(`UPDATE items SET quantity = quantity - ? WHERE id = ?`, [quantity, item_id]);
         } 
         else if (movement_type === "IN" && actual_date) {
-            // Dagdag sa stock
             await promisePool.query(`UPDATE items SET quantity = quantity + ? WHERE id = ?`, [quantity, item_id]);
         }
         else if (movement_type === "TRANSFER") {
-            // Check kung sapat ang stock
+            // Check stock
             const [item] = await promisePool.query(`SELECT quantity FROM items WHERE id = ?`, [item_id]);
             if (item[0].quantity < quantity) {
                 return res.status(400).json({ success: false, message: "❌ Insufficient stock for transfer." });
             }
-
-            // Ilipat ang warehouse_id
+            // Ilipat sa bagong warehouse
             await promisePool.query(`UPDATE items SET warehouse_id = ? WHERE id = ?`, [to_warehouse_id, item_id]);
         }
 

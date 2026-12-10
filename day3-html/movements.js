@@ -153,6 +153,12 @@ async function loadMovements() {
                 typeColor = "#1976d2"; typeBg = "#e3f2fd"; typeLabel = "🔄 TRANSFER";
             }
 
+            // 🔥 Ipakita kung saan galing at saan dinala (para sa TRANSFER)
+            let transferDetails = "";
+            if (m.movement_type === "TRANSFER") {
+                transferDetails = `<br><small style="color:#1976d2; font-weight:bold;">${m.from_warehouse || '?'} → ${m.to_warehouse || '?'}</small>`;
+            }
+
             let statusLabel = "";
             if (m.movement_type === "IN") {
                 if (m.actual_date) {
@@ -171,7 +177,10 @@ async function loadMovements() {
                         ${statusLabel}
                     </td>
                     <td><strong>${m.code}</strong><br><small>${m.item_name}</small></td>
-                    <td><span style="padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;color:${typeColor};background:${typeBg};">${typeLabel}</span></td>
+                    <td>
+                        <span style="padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;color:${typeColor};background:${typeBg};">${typeLabel}</span>
+                        ${transferDetails}
+                    </td>
                     <td>${m.quantity}</td>
                     <td>${m.reference || '-'}</td>
                     <td>${m.remarks || '-'}</td>
