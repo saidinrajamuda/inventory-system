@@ -531,35 +531,38 @@ app.get("/api/movements", authenticateToken, async (req, res) => {
 
 app.post("/api/movements", authenticateToken, authorizeRoles("Admin", "Personnel"), async (req, res) => {
     try {
-        const { item_id, movement_type, quantity, reference, remarks, expected_date, actual_date } = req.body;
+        const { item_id, movement_type, quantity, reference, remarks, expected_date, actual_date, from_warehouse_id, to_warehouse_id } = req.body;
         const recorded_by = req.user.username;
         
         if (!item_id || !movement_type || !quantity) {
             return res.status(400).json({ success: false, message: "Missing fields" });
         }
 
+        // 1. I-save ang movement
         await promisePool.query(
             `INSERT INTO stock_movements (item_id, movement_type, quantity, reference, remarks, recorded_by, expected_date, actual_date) 
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             [item_id, movement_type, parseInt(quantity), reference, remarks, recorded_by, expected_date || null, actual_date || null]
         );
 
-        // 🔥 LOGIC: Idagdag lang sa stock kung may actual_date na
-        let shouldUpdateStock = false;
+        // 2. Logic para sa bawat type
         if (movement_type === "OUT") {
-            shouldUpdateStock = true;
-        } else if (movement_type === "IN" && actual_date) {
-            shouldUpdateStock = true;
+            // Bawas sa stock
+            await promisePool.query(`UPDATE items SET quantity = quantity - ? WHERE id = ?`, [quantity, item_id]);
+        } 
+        else if (movement_type === "IN" && actual_date) {
+            // Dagdag sa stock
+            await promisePool.query(`UPDATE items SET quantity = quantity + ? WHERE id = ?`, [quantity, item_id]);
         }
+        else if (movement_type === "TRANSFER") {
+            // Check kung sapat ang stock
+            const [item] = await promisePool.query(`SELECT quantity FROM items WHERE id = ?`, [item_id]);
+            if (item[0].quantity < quantity) {
+                return res.status(400).json({ success: false, message: "❌ Insufficient stock for transfer." });
+            }
 
-        if (shouldUpdateStock) {
-            let qtyChange = movement_type === "IN" ? quantity : -quantity;
-            await promisePool.query(`UPDATE items SET quantity = quantity + ? WHERE id = ?`, [qtyChange, item_id]);
-
-            const [item] = await promisePool.query(`SELECT quantity, reorder_level FROM items WHERE id = ?`, [item_id]);
-            const newQty = item[0].quantity;
-            const newCondition = newQty === 0 ? "Out of Stock" : (newQty <= item[0].reorder_level ? "Low Stock" : "Available");
-            await promisePool.query(`UPDATE items SET condition_status = ? WHERE id = ?`, [newCondition, item_id]);
+            // Ilipat ang warehouse_id
+            await promisePool.query(`UPDATE items SET warehouse_id = ? WHERE id = ?`, [to_warehouse_id, item_id]);
         }
 
         res.status(201).json({ success: true, message: "Stock movement recorded!" });

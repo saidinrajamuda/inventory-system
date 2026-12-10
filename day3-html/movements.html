@@ -35,7 +35,7 @@
             </header>
 
             <section class="content-card">
-                <h2>📥 Record Incoming / Outgoing</h2>
+                <h2>📥 Record Incoming / Outgoing / Transfer</h2>
                 <form id="movementForm">
                     <div class="form-grid">
                         <div style="grid-column: span 2;">
@@ -46,9 +46,10 @@
                         
                         <div>
                             <label>Type:</label>
-                            <select id="movType" required>
+                            <select id="movType" required onchange="toggleTransferFields()">
                                 <option value="IN">📥 INCOMING (Delivery)</option>
                                 <option value="OUT">📤 OUTGOING (Release)</option>
+                                <option value="TRANSFER">🔄 TRANSFER (Warehouse to Warehouse)</option>
                             </select>
                         </div>
                         <div>
@@ -74,6 +75,26 @@
                             <textarea id="movRemarks" rows="2" placeholder="Additional details..."></textarea>
                         </div>
                     </div>
+
+                    <!-- TRANSFER FIELDS -->
+                    <div id="transferFields" style="display: none; margin-top: 15px; background: #fff3e0; padding: 15px; border-radius: 5px; border: 1px dashed #f39c12;">
+                        <label style="font-weight: bold; color: #d35400;">🔄 Transfer Details:</label>
+                        <div style="display: flex; gap: 15px; margin-top: 10px;">
+                            <div style="flex: 1;">
+                                <label style="font-size: 12px; font-weight: bold;">FROM Warehouse (Source):</label>
+                                <select id="fromWarehouse" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 5px;">
+                                    <option value="">-- Select Source --</option>
+                                </select>
+                            </div>
+                            <div style="flex: 1;">
+                                <label style="font-size: 12px; font-weight: bold;">TO Warehouse (Destination):</label>
+                                <select id="toWarehouse" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 5px;">
+                                    <option value="">-- Select Destination --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
                     <button type="submit" style="margin-top: 20px; background-color: #27ae60;">Record Movement</button>
                 </form>
             </section>

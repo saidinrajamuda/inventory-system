@@ -1,5 +1,6 @@
 const API_ITEMS = `${window.API_BASE_URL}/api/items`;
 const API_MOVEMENTS = `${window.API_BASE_URL}/api/movements`;
+const API_WAREHOUSES = `${window.API_BASE_URL}/api/warehouses`;
 
 let allItemsList = [];
 
@@ -8,36 +9,30 @@ document.addEventListener("DOMContentLoaded", () => {
     
     loadItems();
     loadMovements();
+    loadWarehousesForTransfer();
 
-    // Submit form
     document.getElementById("movementForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         
         const inputVal = document.getElementById("movItemInput").value;
-        
         const selectedItem = allItemsList.find(i => {
             const displayStr = `${i.code} — ${i.name} (${i.quantity} available)`;
             return displayStr === inputVal;
         });
 
-        if (!selectedItem) {
-            alert("⚠️ Please select a valid item from the dropdown list.");
-            return;
-        }
+        if (!selectedItem) { alert("⚠️ Please select a valid item."); return; }
 
         const type = document.getElementById("movType").value;
         const expected = document.getElementById("movExpected").value;
         const actual = document.getElementById("movActual").value;
 
-        // Validation: Kapag IN, dapat may Expected Date man lang
+        // Validation
         if (type === "IN" && !expected && !actual) {
             alert("⚠️ For Incoming, please set an Expected Date.");
             return;
         }
-
-        // Warning: Kung IN pero walang Actual Date, ibig sabihin pending pa lang
         if (type === "IN" && !actual) {
-            const confirmMsg = `This is an INCOMING order expected on ${expected}.\n\nNo stock will be added until the Actual Date is set (when it arrives).\n\nProceed?`;
+            const confirmMsg = `This is an INCOMING order expected on ${expected}.\n\nNo stock will be added until the Actual Date is set.\n\nProceed?`;
             if (!confirm(confirmMsg)) return;
         }
 
@@ -51,6 +46,16 @@ document.addEventListener("DOMContentLoaded", () => {
             actual_date: actual || null
         };
 
+        // Kung TRANSFER, kunin ang from/to
+        if (type === "TRANSFER") {
+            const fromWh = document.getElementById("fromWarehouse").value;
+            const toWh = document.getElementById("toWarehouse").value;
+            if (!fromWh || !toWh) { alert("⚠️ Please select both Source and Destination warehouses."); return; }
+            if (fromWh === toWh) { alert("⚠️ Source and Destination cannot be the same."); return; }
+            data.from_warehouse_id = fromWh;
+            data.to_warehouse_id = toWh;
+        }
+
         try {
             const res = await fetch(API_MOVEMENTS, {
                 method: "POST",
@@ -62,14 +67,45 @@ document.addEventListener("DOMContentLoaded", () => {
             
             if (result.success) {
                 e.target.reset();
+                toggleTransferFields();
                 loadMovements();
                 loadItems(); 
             }
-        } catch (error) {
-            alert("❌ Error submitting movement");
-        }
+        } catch (error) { alert("❌ Error submitting movement"); }
     });
 });
+
+// ===== TOGGLE TRANSFER FIELDS =====
+function toggleTransferFields() {
+    const type = document.getElementById("movType").value;
+    const fields = document.getElementById("transferFields");
+    if (type === "TRANSFER") {
+        fields.style.display = "block";
+    } else {
+        fields.style.display = "none";
+    }
+}
+
+// ===== LOAD WAREHOUSES PARA SA TRANSFER =====
+async function loadWarehousesForTransfer() {
+    try {
+        const res = await fetch(API_WAREHOUSES, { headers: authHeaders() });
+        const result = await res.json();
+        if (!result.success) return;
+        
+        const fromSelect = document.getElementById("fromWarehouse");
+        const toSelect = document.getElementById("toWarehouse");
+        
+        // Clear existing options except the first one
+        fromSelect.innerHTML = '<option value="">-- Select Source --</option>';
+        toSelect.innerHTML = '<option value="">-- Select Destination --</option>';
+        
+        result.data.forEach(w => {
+            fromSelect.add(new Option(w.name, w.id));
+            toSelect.add(new Option(w.name, w.id));
+        });
+    } catch (error) { console.error(error); }
+}
 
 async function loadItems() {
     try {
@@ -87,9 +123,7 @@ async function loadItems() {
             opt.value = `${item.code} — ${item.name} (${item.quantity} available)`;
             datalist.appendChild(opt);
         });
-    } catch (error) {
-        console.error("Error loading items:", error);
-    }
+    } catch (error) { console.error("Error loading items:", error); }
 }
 
 async function loadMovements() {
@@ -109,11 +143,16 @@ async function loadMovements() {
             const expectedStr = m.expected_date ? new Date(m.expected_date).toLocaleDateString() : "-";
             const actualStr = m.actual_date ? new Date(m.actual_date).toLocaleDateString() : "-";
 
-            const typeColor = m.movement_type === "IN" ? "#2e7d32" : "#c62828";
-            const typeBg = m.movement_type === "IN" ? "#e8f5e9" : "#ffebee";
-            const typeLabel = m.movement_type === "IN" ? "📥 IN" : "📤 OUT";
+            // Iba-ibang kulay depende sa type
+            let typeColor, typeBg, typeLabel;
+            if (m.movement_type === "IN") {
+                typeColor = "#2e7d32"; typeBg = "#e8f5e9"; typeLabel = "📥 IN";
+            } else if (m.movement_type === "OUT") {
+                typeColor = "#c62828"; typeBg = "#ffebee"; typeLabel = "📤 OUT";
+            } else {
+                typeColor = "#1976d2"; typeBg = "#e3f2fd"; typeLabel = "🔄 TRANSFER";
+            }
 
-            // Status badge logic
             let statusLabel = "";
             if (m.movement_type === "IN") {
                 if (m.actual_date) {
