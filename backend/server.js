@@ -567,6 +567,44 @@ app.post("/api/movements", authenticateToken, authorizeRoles("Admin", "Personnel
         res.status(500).json({ success: false, message: error.message });
     }
 });
+// ===== MULTIPLE ITEM REQUEST =====
+app.post("/api/requests/bulk", authenticateToken, authorizeRoles("Admin", "Personnel"), async (req, res) => {
+    const connection = await promisePool.getConnection(); // Gumamit ng transaction
+    try {
+        const { items, purpose, project_site, requested_by, notes } = req.body;
+
+        if (!items || items.length === 0) {
+            return res.status(400).json({ success: false, message: "No items provided" });
+        }
+
+        await connection.beginTransaction();
+
+        // 1. Gumawa ng main request record
+        const [requestResult] = await connection.query(
+            `INSERT INTO requests (item_id, quantity, purpose, project_site, requested_by, notes) 
+             VALUES (?, ?, ?, ?, ?, ?)`, // Pansamantala muna, gagamitin natin yung unang item
+            [items[0].item_id, items[0].quantity, purpose || "", project_site || "", requested_by, notes || ""]
+        );
+        const requestId = requestResult.insertId;
+
+        // 2. I-save lahat ng items sa request_items
+        for (const item of items) {
+            await connection.query(
+                `INSERT INTO request_items (request_id, item_id, quantity) VALUES (?, ?, ?)`,
+                [requestId, item.item_id, item.quantity]
+            );
+        }
+
+        await connection.commit();
+        res.status(201).json({ success: true, message: "✅ Bulk request submitted!" });
+    } catch (error) {
+        await connection.rollback();
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        connection.release();
+    }
+});
+
 // ===== START SERVER =====
 async function startServer() {
     const connected = await testConnection();
