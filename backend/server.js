@@ -600,13 +600,54 @@ app.post("/api/requests/bulk", authenticateToken, authorizeRoles("Admin", "Perso
         connection.release();
     }
 });
-// ===== BATCH APPROVE =====
+// ===== BATCH APPROVE (WITH STOCK VALIDATION) =====
 app.put("/api/requests/batch/:batchId/approve", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
+    const connection = await promisePool.getConnection();
     try {
         const { batchId } = req.params;
-        await promisePool.query("UPDATE requests SET status = 'Approved', approved_by = ? WHERE batch_id = ?", [req.user.username, batchId]);
-        res.json({ success: true, message: "Batch approved!" });
-    } catch (error) { res.status(500).json({ success: false, message: error.message }); }
+        
+        // 1. Kunin lahat ng items sa batch
+        const [items] = await connection.query(
+            `SELECT r.item_id, r.quantity, i.name, i.quantity AS current_stock 
+             FROM requests r 
+             JOIN items i ON r.item_id = i.id 
+             WHERE r.batch_id = ?`, 
+            [batchId]
+        );
+
+        if (items.length === 0) {
+            return res.status(404).json({ success: false, message: "Batch not found." });
+        }
+
+        // 2. I-check kung sapat ang stock sa lahat ng items
+        let insufficientItems = [];
+        for (const item of items) {
+            if (item.current_stock < item.quantity) {
+                insufficientItems.push(`${item.name} (Available: ${item.current_stock}, Requested: ${item.quantity})`);
+            }
+        }
+
+        // Kung may kulang, i-return ang error at WAG i-approve
+        if (insufficientItems.length > 0) {
+            return res.status(400).json({ 
+                success: false, 
+                message: `❌ Cannot approve. Insufficient stock for:\n\n${insufficientItems.join('\n')}` 
+            });
+        }
+
+        // 3. Kung sapat lahat, saka i-approve
+        await connection.query(
+            "UPDATE requests SET status = 'Approved', approved_by = ? WHERE batch_id = ?", 
+            [req.user.username, batchId]
+        );
+
+        res.json({ success: true, message: "✅ Batch approved successfully!" });
+
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    } finally {
+        connection.release();
+    }
 });
 
 // ===== BATCH REJECT =====
