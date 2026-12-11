@@ -59,9 +59,6 @@ async function loadAllDashboardData() {
         // 6. I-render ang Budget Monitoring
         renderBudgetMonitoring(selectedWarehouseId);
         
-        // 7. I-load ang Recent Verifications
-        loadVerifications();
-
         document.getElementById("lastUpdated").textContent = `Updated: ${new Date().toLocaleTimeString()}`;
 
     } catch (error) {
@@ -232,45 +229,6 @@ function renderBudgetMonitoring(selectedWarehouseId) {
     });
 
     tbody.innerHTML = html || `<tr><td colspan="5" style="text-align:center;">No data found.</td></tr>`;
-}
-
-// ===== LOAD VERIFICATIONS (Recent) =====
-async function loadVerifications() {
-    const tbody = document.getElementById("verificationsTable");
-    try {
-        const response = await fetch(API_VERIFICATIONS, { headers: authHeaders() });
-        const result = await response.json();
-
-        if (!result.success || result.data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;color:#999;">📭 No verifications yet.</td></tr>`;
-            return;
-        }
-
-        const recent = result.data.slice(0, 5);
-        tbody.innerHTML = recent.map(v => {
-            const date = new Date(v.created_at).toLocaleString();
-            const statusColor = v.status === "Matched" ? "#2e7d32" : "#c62828";
-            const statusBg = v.status === "Matched" ? "#e8f5e9" : "#ffebee";
-            const statusIcon = v.status === "Matched" ? "✅" : "⚠️";
-
-            return `
-                <tr>
-                    <td style="font-size: 13px; color: #666;">${date}</td>
-                    <td><strong>${v.code}</strong></td>
-                    <td>${v.name}</td>
-                    <td>${v.expected_qty}</td>
-                    <td>${v.actual_qty}</td>
-                    <td>
-                        <span style="padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; color: ${statusColor}; background: ${statusBg};">
-                            ${statusIcon} ${v.status}
-                        </span>
-                    </td>
-                </tr>
-            `;
-        }).join("");
-    } catch (error) {
-        console.error("Error loading verifications:", error);
-    }
 }
 
 // ===== DISCREPANCY COUNTER =====
