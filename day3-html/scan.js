@@ -12,6 +12,30 @@ function updateStatus(message, type = "info") {
     statusEl.className = "status-msg status-" + type;
 }
 
+// ===== LOAD ITEMS SA DATALIST PARA SA MANUAL SEARCH =====
+async function loadScanItemsDropdown() {
+    try {
+        const res = await fetch(API_URL, { headers: authHeaders() });
+        const result = await res.json();
+        if (!result.success) return;
+
+        const datalist = document.getElementById("scanItemsList");
+        datalist.innerHTML = "";
+
+        // I-sort base sa code
+        const sortedItems = result.data.sort((a, b) => a.code.localeCompare(b.code));
+
+        sortedItems.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.code; 
+            opt.label = `${item.code} — ${item.name}`;
+            datalist.appendChild(opt);
+        });
+    } catch (error) {
+        console.error("Error loading items for dropdown:", error);
+    }
+}
+
 // ===== START SCANNING =====
 async function startScanning() {
     if (isScanning) return;
@@ -71,13 +95,16 @@ async function onScanSuccess(decodedText) {
 
 function onScanError(errorMessage) { /* ignore */ }
 
-// ===== MANUAL SEARCH =====
+// ===== MANUAL SEARCH (Updated) =====
 async function manualSearch() {
-    const code = document.getElementById("manualCodeInput").value.trim();
-    if (!code) {
+    const inputVal = document.getElementById("manualCodeInput").value.trim();
+    if (!inputVal) {
         alert("⚠️ Please enter an Item Code.");
         return;
     }
+
+    // Kunin lang yung code part (kung sakaling "CODE — Name" ang nai-type)
+    const code = inputVal.split(" — ")[0].trim();
 
     updateStatus("🔍 Searching for item...", "info");
 
@@ -229,8 +256,12 @@ async function submitVerification() {
     }
 }
 
-// ===== ENTER KEY SUPPORT FOR MANUAL SEARCH =====
+// ===== INITIALIZE =====
 document.addEventListener("DOMContentLoaded", () => {
+    // Load items sa datalist
+    loadScanItemsDropdown();
+
+    // Enter key support
     const input = document.getElementById("manualCodeInput");
     if (input) {
         input.addEventListener("keypress", function(e) {
