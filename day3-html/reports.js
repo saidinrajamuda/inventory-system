@@ -2,6 +2,7 @@
 const API_VERIFICATIONS = `${window.API_BASE_URL}/api/verifications`;
 const API_MOVEMENTS = `${window.API_BASE_URL}/api/movements`;
 const API_REQUESTS = `${window.API_BASE_URL}/api/requests`;
+const API_ACTIVITY = `${window.API_BASE_URL}/api/activity-logs`;
 
 let allData = [];
 let filteredData = [];
@@ -21,12 +22,16 @@ function changeReportType() {
     } else if (currentType === "Request") {
         title.textContent = "📤 Requests Record";
         statusFilter.style.display = "none";
+    } else if (currentType === "Activity") {
+        title.textContent = "📝 Activity Logs (Add/Edit/Delete)";
+        statusFilter.style.display = "none";
     }
 
     document.getElementById("reportsTableBody").innerHTML = `<tr><td colspan="10" style="text-align:center;padding:20px;">Loading...</td></tr>`;
     if (currentType === "Verification") loadVerifications();
     else if (currentType === "Movement") loadMovementsReport();
     else if (currentType === "Request") loadRequestsReport();
+    else if (currentType === "Activity") loadActivityLogs();
 }
 
 function renderHeaders(type) {
@@ -37,6 +42,8 @@ function renderHeaders(type) {
         thead.innerHTML = `<tr><th>Date Recorded</th><th>Item Code</th><th>Item Name</th><th>Type</th><th>Qty</th><th>Reference</th><th>Expected Date</th><th>Actual Date</th><th>Recorded By</th></tr>`;
     } else if (type === "Request") {
         thead.innerHTML = `<tr><th>Date</th><th>Item Code</th><th>Item Name</th><th>Qty</th><th>Requested By</th><th>Purpose/Site</th><th>Status</th><th>Processed By</th></tr>`;
+    } else if (type === "Activity") {
+        thead.innerHTML = `<tr><th>Date & Time</th><th>User</th><th>Action</th><th>Item Code</th><th>Item Name</th><th>Details</th></tr>`;
     }
 }
 
@@ -67,6 +74,15 @@ async function loadRequestsReport() {
     } catch (error) { console.error(error); }
 }
 
+async function loadActivityLogs() {
+    renderHeaders("Activity");
+    try {
+        const res = await fetch(API_ACTIVITY, { headers: authHeaders() });
+        const result = await res.json();
+        if (result.success) { allData = result.data; filteredData = [...allData]; renderActivityTable(); }
+    } catch (error) { console.error(error); }
+}
+
 function renderVerificationTable() {
     const tbody = document.getElementById("reportsTableBody");
     if (filteredData.length === 0) {
@@ -82,7 +98,6 @@ function renderVerificationTable() {
         const statusBg = v.status === "Matched" ? "#e8f5e9" : (v.status === "Resolved" ? "#e1f5fe" : "#ffebee");
         const statusIcon = v.status === "Matched" ? "✅" : (v.status === "Resolved" ? "🛠️" : "⚠️");
         
-        // 🔥 Pagsamahin lahat ng pictures
         let photosArray = [];
         if (v.photo_data) photosArray.push(v.photo_data);
         if (v.photo_data_2) photosArray.push(v.photo_data_2);
@@ -118,15 +133,23 @@ function renderMovementTable() {
     tbody.innerHTML = filteredData.map(m => {
         const expStr = m.expected_date ? new Date(m.expected_date).toLocaleDateString() : "-";
         const actStr = m.actual_date ? new Date(m.actual_date).toLocaleDateString() : "-";
-        const typeLabel = m.movement_type === "IN" ? "📥 IN" : "📤 OUT";
-        const typeColor = m.movement_type === "IN" ? "#2e7d32" : "#c62828";
-        const typeBg = m.movement_type === "IN" ? "#e8f5e9" : "#ffebee";
+        
+        let typeColor, typeBg, typeLabel;
+        if (m.movement_type === "IN") { typeColor = "#2e7d32"; typeBg = "#e8f5e9"; typeLabel = "📥 IN"; }
+        else if (m.movement_type === "OUT") { typeColor = "#c62828"; typeBg = "#ffebee"; typeLabel = "📤 OUT"; }
+        else { typeColor = "#1976d2"; typeBg = "#e3f2fd"; typeLabel = "🔄 TRANSFER"; }
+
+        let transferDetails = "";
+        if (m.movement_type === "TRANSFER") {
+            transferDetails = `<br><small style="color:#1976d2; font-weight:bold;">${m.from_warehouse || '?'} → ${m.to_warehouse || '?'}</small>`;
+        }
+
         return `
             <tr>
                 <td>${new Date(m.created_at).toLocaleString()}</td>
                 <td><strong>${m.code}</strong></td>
                 <td>${m.item_name}</td>
-                <td><span style="padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;color:${typeColor};background:${typeBg};">${typeLabel}</span></td>
+                <td><span style="padding:4px 10px;border-radius:12px;font-size:12px;font-weight:600;color:${typeColor};background:${typeBg};">${typeLabel}</span>${transferDetails}</td>
                 <td>${m.quantity}</td>
                 <td>${m.reference || '-'}</td>
                 <td>${expStr}</td>
@@ -161,6 +184,30 @@ function renderRequestTable() {
     updateSummary();
 }
 
+function renderActivityTable() {
+    const tbody = document.getElementById("reportsTableBody");
+    if (filteredData.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;">📭 No activity logs found.</td></tr>`; updateSummary(); return; }
+    tbody.innerHTML = filteredData.map(a => {
+        const date = new Date(a.created_at).toLocaleString();
+        let actionColor = "#666", actionIcon = "";
+        if (a.action === "ADD_ITEM") { actionColor = "#2e7d32"; actionIcon = "➕"; }
+        else if (a.action === "EDIT_ITEM") { actionColor = "#f39c12"; actionIcon = "✏️"; }
+        else if (a.action === "DELETE_ITEM") { actionColor = "#c62828"; actionIcon = "🗑️"; }
+
+        return `
+            <tr>
+                <td>${date}</td>
+                <td><strong>${a.username}</strong></td>
+                <td><span style="color:${actionColor}; font-weight:bold;">${actionIcon} ${a.action}</span></td>
+                <td><strong>${a.item_code || '-'}</strong></td>
+                <td>${a.item_name || '-'}</td>
+                <td>${a.details || '-'}</td>
+            </tr>
+        `;
+    }).join("");
+    updateSummary();
+}
+
 function updateSummary() {
     const total = filteredData.length;
     document.getElementById("reportSummary").textContent = `Showing ${total} ${currentType} record(s)`;
@@ -182,7 +229,8 @@ function applyFilters() {
 
     if (currentType === "Verification") renderVerificationTable();
     else if (currentType === "Movement") renderMovementTable();
-    else renderRequestTable();
+    else if (currentType === "Request") renderRequestTable();
+    else if (currentType === "Activity") renderActivityTable();
 }
 
 function resetFilters() {
@@ -192,7 +240,8 @@ function resetFilters() {
     filteredData = [...allData];
     if (currentType === "Verification") renderVerificationTable();
     else if (currentType === "Movement") renderMovementTable();
-    else renderRequestTable();
+    else if (currentType === "Request") renderRequestTable();
+    else if (currentType === "Activity") renderActivityTable();
 }
 
 function exportToCSV() {
@@ -206,9 +255,12 @@ function exportToCSV() {
     } else if (currentType === "Movement") {
         headers = ["Date Recorded", "Item Code", "Item Name", "Type", "Qty", "Reference", "Expected Date", "Actual Date", "Recorded By"];
         rows = data.map(m => [new Date(m.created_at).toLocaleString(), m.code, m.item_name, m.movement_type, m.quantity, m.reference||"-", m.expected_date||"-", m.actual_date||"-", m.recorded_by]);
-    } else {
+    } else if (currentType === "Request") {
         headers = ["Date", "Item Code", "Item Name", "Qty", "Requested By", "Purpose", "Site", "Status"];
         rows = data.map(r => [new Date(r.created_at).toLocaleDateString(), r.code, r.item_name, r.quantity, r.requested_by, r.purpose||"-", r.project_site||"-", r.status]);
+    } else {
+        headers = ["Date", "User", "Action", "Item Code", "Item Name", "Details"];
+        rows = data.map(a => [new Date(a.created_at).toLocaleString(), a.username, a.action, a.item_code, a.item_name, a.details]);
     }
 
     const csvContent = [headers, ...rows].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -277,11 +329,18 @@ function printReport() {
                 <tbody>${data.map(m => `<tr><td>${new Date(m.created_at).toLocaleDateString()}</td><td>${m.code}</td><td>${m.item_name}</td><td>${m.movement_type}</td><td>${m.quantity}</td><td>${m.reference||'-'}</td><td>${m.expected_date||'-'}</td><td>${m.actual_date||'-'}</td></tr>`).join("")}</tbody>
             </table>
         `;
-    } else {
+    } else if (currentType === "Request") {
         printContent += `
             <table>
                 <thead><tr><th>Date</th><th>Item Code</th><th>Name</th><th>Qty</th><th>Requested By</th><th>Status</th></tr></thead>
                 <tbody>${data.map(r => `<tr><td>${new Date(r.created_at).toLocaleDateString()}</td><td>${r.code}</td><td>${r.item_name}</td><td>${r.quantity}</td><td>${r.requested_by}</td><td>${r.status}</td></tr>`).join("")}</tbody>
+            </table>
+        `;
+    } else {
+        printContent += `
+            <table>
+                <thead><tr><th>Date</th><th>User</th><th>Action</th><th>Item Code</th><th>Item Name</th><th>Details</th></tr></thead>
+                <tbody>${data.map(a => `<tr><td>${new Date(a.created_at).toLocaleString()}</td><td>${a.username}</td><td>${a.action}</td><td>${a.item_code}</td><td>${a.item_name}</td><td>${a.details}</td></tr>`).join("")}</tbody>
             </table>
         `;
     }

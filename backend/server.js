@@ -13,6 +13,19 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || "fallback_secret_change_me";
 
+// ===== HELPER: LOG ACTIVITY =====
+async function logActivity(user, action, itemCode, itemName, details) {
+    try {
+        await promisePool.query(
+            `INSERT INTO activity_logs (user_id, username, action, item_code, item_name, details) 
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [user.id, user.username, action, itemCode || "", itemName || "", details || ""]
+        );
+    } catch (error) {
+        console.error("Log error:", error.message);
+    }
+}
+
 // ===== MIDDLEWARE =====
 const corsOptions = {
     origin: process.env.CORS_ORIGIN 
@@ -117,6 +130,10 @@ app.post("/api/items", authenticateToken, authorizeRoles("Admin"), async (req, r
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [code.trim(), name.trim(), category, parseInt(quantity), location || "", condition, unit || "pcs", reorder_level || 5, warehouse_id || null, item_type || "Tools", department || "Construction", brand || "", parseFloat(unit_price) || 0.00]
         );
+
+        // 🔥 ACTIVITY LOG
+        await logActivity(req.user, "ADD_ITEM", code, name, `Added new item (Qty: ${quantity})`);
+
         res.status(201).json({ success: true, message: `✅ "${name}" added successfully!` });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
@@ -132,6 +149,10 @@ app.put("/api/items/:id", authenticateToken, authorizeRoles("Admin"), async (req
             `UPDATE items SET code = ?, name = ?, category = ?, quantity = ?, location = ?, condition_status = ?, unit = ?, reorder_level = ?, warehouse_id = ?, item_type = ?, department = ?, brand = ?, unit_price = ? WHERE id = ?`,
             [code.trim(), name.trim(), category, parseInt(quantity), location || "", condition, unit || "pcs", reorder_level || 5, warehouse_id || null, item_type || "Tools", department || "Construction", brand || "", parseFloat(unit_price) || 0.00, id]
         );
+
+        // 🔥 ACTIVITY LOG
+        await logActivity(req.user, "EDIT_ITEM", code, name, `Updated item details`);
+
         res.json({ success: true, message: `✅ "${name}" updated successfully!` });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
@@ -141,7 +162,17 @@ app.put("/api/items/:id", authenticateToken, authorizeRoles("Admin"), async (req
 app.delete("/api/items/:id", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
     try {
         const id = parseInt(req.params.id);
+        
+        // Kunin muna ang code/name bago burahin
+        const [itemData] = await promisePool.query("SELECT code, name FROM items WHERE id = ?", [id]);
+        
         await promisePool.query("DELETE FROM items WHERE id = ?", [id]);
+
+        // 🔥 ACTIVITY LOG
+        if (itemData.length > 0) {
+            await logActivity(req.user, "DELETE_ITEM", itemData[0].code, itemData[0].name, `Deleted item`);
+        }
+
         res.json({ success: true, message: `🗑️ Item deleted successfully!` });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
@@ -598,6 +629,7 @@ app.post("/api/movements", authenticateToken, authorizeRoles("Admin", "Personnel
         res.status(500).json({ success: false, message: error.message });
     }
 });
+
 // ===== MULTIPLE ITEM REQUEST =====
 app.post("/api/requests/bulk", authenticateToken, authorizeRoles("Admin", "Personnel"), async (req, res) => {
     const connection = await promisePool.getConnection();
@@ -631,6 +663,7 @@ app.post("/api/requests/bulk", authenticateToken, authorizeRoles("Admin", "Perso
         connection.release();
     }
 });
+
 // ===== BATCH APPROVE (WITH STOCK VALIDATION) =====
 app.put("/api/requests/batch/:batchId/approve", authenticateToken, authorizeRoles("Admin"), async (req, res) => {
     const connection = await promisePool.getConnection();
@@ -709,6 +742,19 @@ app.put("/api/requests/batch/:batchId/release", authenticateToken, authorizeRole
         res.json({ success: true, message: "Batch released!" });
     } catch (error) { res.status(500).json({ success: false, message: error.message }); }
 });
+
+// ===== ACTIVITY LOGS =====
+app.get("/api/activity-logs", authenticateToken, authorizeRoles("Admin", "Management"), async (req, res) => {
+    try {
+        const [rows] = await promisePool.query(
+            "SELECT * FROM activity_logs ORDER BY created_at DESC LIMIT 500"
+        );
+        res.json({ success: true, data: rows });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
 // ===== START SERVER =====
 async function startServer() {
     const connected = await testConnection();
