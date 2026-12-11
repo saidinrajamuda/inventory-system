@@ -1,4 +1,4 @@
-// ===== DASHBOARD - WITH WAREHOUSE FILTER =====
+// ===== DASHBOARD - WITH WAREHOUSE FILTER & SMART INSIGHTS =====
 
 const API_ITEMS = `${window.API_BASE_URL}/api/items`;
 const API_VERIFICATIONS = `${window.API_BASE_URL}/api/verifications`;
@@ -53,10 +53,13 @@ async function loadAllDashboardData() {
         // 4. I-render ang Stats
         renderStats(filteredItems);
 
-        // 5. I-render ang Budget Monitoring (Laging lahat ng warehouse, o pwede ring i-filter)
+        // 5. Generate Smart Insights
+        generateSmartInsights(filteredItems);
+
+        // 6. I-render ang Budget Monitoring
         renderBudgetMonitoring(selectedWarehouseId);
         
-        // 6. I-load ang Recent Verifications
+        // 7. I-load ang Recent Verifications
         loadVerifications();
 
         document.getElementById("lastUpdated").textContent = `Updated: ${new Date().toLocaleTimeString()}`;
@@ -64,6 +67,86 @@ async function loadAllDashboardData() {
     } catch (error) {
         console.error("Error loading dashboard:", error);
     }
+}
+
+// ===== SMART INSIGHTS =====
+function generateSmartInsights(items) {
+    if (!items || items.length === 0) {
+        document.getElementById("insightHealth").textContent = "No items in inventory yet.";
+        document.getElementById("insightRisk").textContent = "No data available.";
+        document.getElementById("insightDistribution").textContent = "No warehouse data.";
+        document.getElementById("insightValue").textContent = "No values to analyze.";
+        return;
+    }
+
+    // 1. Health Analysis
+    const totalItems = items.length;
+    const lowStock = items.filter(i => i.quantity > 0 && i.quantity <= i.reorder_level).length;
+    const outOfStock = items.filter(i => i.quantity === 0).length;
+    
+    let healthMsg = "";
+    if (outOfStock > 0) {
+        healthMsg = `⚠️ ${outOfStock} item(s) are out of stock. Immediate action needed.`;
+    } else if (lowStock > totalItems * 0.2) {
+        healthMsg = `📉 ${lowStock} of ${totalItems} items are low in stock (${Math.round(lowStock/totalItems*100)}%). Consider restocking.`;
+    } else if (lowStock > 0) {
+        healthMsg = `✅ Inventory is mostly healthy. Only ${lowStock} item(s) need restocking.`;
+    } else {
+        healthMsg = "🌟 Excellent! All items are well-stocked.";
+    }
+    document.getElementById("insightHealth").textContent = healthMsg;
+
+    // 2. Top Risk Item
+    let riskMsg = "";
+    if (lowStock > 0) {
+        const riskiestItem = items
+            .filter(i => i.quantity > 0 && i.quantity <= i.reorder_level)
+            .sort((a, b) => (a.quantity / (a.reorder_level || 1)) - (b.quantity / (b.reorder_level || 1)))[0];
+        if (riskiestItem) {
+            riskMsg = `📦 "${riskiestItem.name}" is critical (${riskiestItem.quantity} left, reorder at ${riskiestItem.reorder_level}).`;
+        } else {
+            riskMsg = "No immediate stock risks detected.";
+        }
+    } else {
+        riskMsg = "No immediate stock risks detected.";
+    }
+    document.getElementById("insightRisk").textContent = riskMsg;
+
+    // 3. Distribution Analysis
+    let distMsg = "";
+    const warehouseCounts = {};
+    items.forEach(i => {
+        const whName = i.warehouse_name || "Unassigned";
+        warehouseCounts[whName] = (warehouseCounts[whName] || 0) + i.quantity;
+    });
+    
+    const sortedWarehouses = Object.entries(warehouseCounts).sort((a, b) => b[1] - a[1]);
+    if (sortedWarehouses.length > 0) {
+        const [topWh, topCount] = sortedWarehouses[0];
+        distMsg = `Most items are in "${topWh}" (${topCount} units). `;
+        if (sortedWarehouses.length > 1) {
+            distMsg += `${sortedWarehouses.length} warehouses are active.`;
+        }
+    } else {
+        distMsg = "No warehouse data available.";
+    }
+    document.getElementById("insightDistribution").textContent = distMsg;
+
+    // 4. Value Analysis
+    let valueMsg = "";
+    const totalValue = items.reduce((sum, i) => sum + (i.quantity * (parseFloat(i.unit_price) || 0)), 0);
+    
+    if (totalValue > 0) {
+        valueMsg = `Total inventory value: ₱${totalValue.toLocaleString('en-US', {minimumFractionDigits: 2})}. `;
+        if (totalValue > 1000000) {
+            valueMsg += "High-value inventory. Ensure strict monitoring.";
+        } else {
+            valueMsg += "Moderate inventory value.";
+        }
+    } else {
+        valueMsg = "Item prices are not yet set. Update item prices for accurate valuation.";
+    }
+    document.getElementById("insightValue").textContent = valueMsg;
 }
 
 // ===== RENDER STATS =====
@@ -113,7 +196,6 @@ function renderBudgetMonitoring(selectedWarehouseId) {
     const tbody = document.getElementById("budgetTableBody");
     if (!tbody) return;
 
-    // I-filter ang warehouses na ipapakita
     let warehousesToShow = allWarehouses;
     if (selectedWarehouseId !== "All") {
         warehousesToShow = allWarehouses.filter(w => w.id == selectedWarehouseId);
@@ -217,5 +299,5 @@ document.addEventListener("DOMContentLoaded", () => {
     loadAllDashboardData();
     loadDiscrepancyCount();
 
-    console.log("✅ Dashboard with filter loaded!");
+    console.log("✅ Dashboard with filter and smart insights loaded!");
 });
